@@ -2,7 +2,7 @@
 // @author         jonatkins
 // @name           IITC plugin: Distance to portal
 // @category       Portal Info
-// @version        0.2.4.20261124.083955
+// @version        0.2.4.20261128.191437
 // @description    Allows your current location to be set manually, then shows the distance to the selected portal. Useful when managing portal keys.
 // @id             distance-to-portal
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,12 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-11-24-083955';
+plugin_info.dateTimeVersion = '2026-11-28-191437';
 plugin_info.pluginId = 'distance-to-portal';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
-/* global L -- eslint */
+/* global IITC, L -- eslint */
 
 var changelog = [
   { version: '0.2.4', changes: ['Refactoring: update Leaflet API usage'] },
@@ -117,8 +117,8 @@ window.plugin.distanceToPortal.setLocation = function () {
   window.plugin.distanceToPortal.currentLocMarker = new L.Marker(window.plugin.distanceToPortal.currentLoc, {
     icon: new L.DivIcon.ColoredSvg('#444'),
     draggable: true,
-    title: 'Drag to change current location',
   });
+  if (!IITC.utils.isTouchDevice()) window.plugin.distanceToPortal.currentLocMarker.bindTooltip('Drag to change current location');
 
   window.plugin.distanceToPortal.currentLocMarker.on('drag', function () {
     window.plugin.distanceToPortal.currentLoc = window.plugin.distanceToPortal.currentLocMarker.getLatLng();
