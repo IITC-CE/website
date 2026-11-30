@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Moved — IITC-CE</title>
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="{% block target %}{% endblock %}">
+    <meta http-equiv="refresh" content="0; url={{ self.target() }}">
+    <script>
+        {% block script %}location.replace("{{ self.target() }}" + location.hash);{% endblock %}
+    </script>
+</head>
+<body>
+    <p>This page has moved to <a href="{{ self.target() }}">{{ self.target() }}</a>.</p>
+</body>
+</html>

@@ -67,18 +67,6 @@ a.sidenav-trigger.top-nav i {
     background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
 }
 
-.sidenav-download-button {
-    cursor: default;
-}
-
-.sidenav-download-submenu ul {
-    padding-left: 0;
-}
-
-.sidenav-download-submenu li a {
-    padding-left: 3rem;
-}
-
 @media only screen and (max-width: 992px) {
     .sidenav li > a {
         border-radius: 0;
