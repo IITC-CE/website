@@ -8,14 +8,34 @@ document.addEventListener('DOMContentLoaded', function() {
     M.Dropdown.init(document.querySelectorAll('.dropdown-trigger'), {constrainWidth: false});
     img_lazy();
 
-    const hash = window.location.hash;
-    if (hash) {
-        document.querySelector(hash)?.querySelector('.plugin-info')?.click();
-    }
+    openHashTarget();
+    window.addEventListener('hashchange', () => openHashTarget(true));
     fixSidenavIndexHref();
     initPluginsView();
     initPluginSearch();
 });
+
+// Open the plugin modal or the collapsed <details> section that the URL hash points to.
+// On hashchange only <details> is handled: the plugin modal sets the hash itself.
+function openHashTarget(details_only = false) {
+    const hash = window.location.hash;
+    if (!hash) return;
+    let target;
+    try {
+        target = document.getElementById(decodeURIComponent(hash.slice(1)));
+    } catch (e) {
+        return;
+    }
+    if (!target) return;
+    if (target.tagName === 'DETAILS') {
+        target.open = true;
+        target.scrollIntoView();
+        return;
+    }
+    if (details_only) return;
+    const plugin_info = target.querySelector('.plugin-info');
+    if (plugin_info) plugin_info.click();
+}
 
 function initPluginSearch() {
     const input = document.getElementById('plugin-search');

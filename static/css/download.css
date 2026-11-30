@@ -11,3 +11,58 @@
     white-space: nowrap;
     font-weight: 600;
 }
+
+.download .setup {
+    scroll-margin-top: 5rem;
+    margin-top: 1.5rem;
+    max-width: 1200px;
+}
+
+.download .setup summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.download .setup summary::-webkit-details-marker {
+    display: none;
+}
+
+.download .setup summary .material-symbols-outlined {
+    transition: transform .2s ease;
+}
+
+.download .setup[open] summary .material-symbols-outlined {
+    transform: rotate(180deg);
+}
+
+.download .setup summary h5 {
+    margin: 0;
+}
+
+.download .setup ol > li {
+    margin-bottom: 1rem;
+}
+
+.download .setup ol > li > p {
+    margin: 0 0 0.5rem;
+}
+
+.download .setup-screenshot {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+.inline-icon {
+    font-size: 1.2em;
+    vertical-align: -0.25em;
+}
+
+.download .setup h6 {
+    margin-top: 1.5rem;
+    font-weight: 600;
+}

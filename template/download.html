@@ -53,6 +53,36 @@
                     </ul>
                     <p>Source code: <a href="https://github.com/IITC-CE/IITC-Button/" target="_blank">github.com/IITC-CE/IITC-Button</a></p>
                     <a href="img/iitc-button-v4.avif" target="_blank"><img class="fullwidth-image" src="img/iitc-button-v4.avif" alt="IITC Button add-on"></a>
+
+                    <details class="card-panel setup" id="chrome-setup">
+                        <summary><span class="material-symbols-outlined">expand_more</span><h5>Setup in Chrome: allow user scripts</h5></summary>
+                        <p>In Chrome, IITC Button needs your permission to run user scripts. Until you allow it, IITC Button shows a warning and IITC does not start on the Intel map.</p>
+                        <h6>Chrome 138 and newer</h6>
+                        <ol class="browser-default">
+                            <li>
+                                <p>Right-click the IITC Button icon in the toolbar <strong>(1)</strong> and choose <strong>Manage Extension</strong> <strong>(2)</strong>.<br>
+                                    If the icon is hidden, click the puzzle icon <span class="material-symbols-outlined inline-icon">extension</span> first and find IITC Button in the list.</p>
+                                <a href="img/chrome-setup-1.avif" target="_blank"><img class="setup-screenshot" src="img/chrome-setup-1.avif" width="319" alt="IITC Button context menu with Manage Extension item"></a>
+                            </li>
+                            <li>
+                                <p>Turn on <strong>Allow User Scripts</strong> <strong>(3)</strong>.</p>
+                                <a href="img/chrome-setup-2.avif" target="_blank"><img class="setup-screenshot" src="img/chrome-setup-2.avif" width="708" alt="Allow User Scripts switch on the extension page"></a>
+                            </li>
+                            <li><p>Reload the Intel map.</p></li>
+                        </ol>
+                        <h6>Why is this needed?</h6>
+                        <p>IITC and its plugins are user scripts: code that runs on the Intel map but is not reviewed by Google. Chrome lets an extension run such code only after you allow it yourself.</p>
+                        <h6>Chrome 137 and older</h6>
+                        <ol class="browser-default">
+                            <li>Type <code>chrome://extensions</code> in the address bar and press Enter.</li>
+                            <li>Turn on <strong>Developer mode</strong> in the top right corner.</li>
+                            <li>Reload the Intel map.</li>
+                        </ol>
+                        {# screenshot: chrome://extensions with "Developer mode" switch #}
+                        <h6>Edge, Opera and other Chromium-based browsers</h6>
+                        <p>The steps are similar: open the browser's extensions page (for example, <code>edge://extensions</code>). If the IITC Button details page has no <strong>Allow User Scripts</strong> switch, turn on <strong>Developer mode</strong> instead.</p>
+                        <p>Userscript managers such as Tampermonkey need the same permission.</p>
+                    </details>
                 </div>
 
                 <div class="hr"></div>
