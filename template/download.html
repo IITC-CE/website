@@ -1,0 +1,141 @@
+{% extends "__base__.html" %}
+{% block title %}Download — IITC-CE{% endblock %}
+{% block content %}
+
+    <div class="container download">
+        <div class="row">
+            <div class="col s12">
+
+                <div class="section">
+                    <h2>Download IITC</h2>
+                    <p>IITC works in a desktop browser, on Android and on iPhone. Pick the app for your device:</p>
+                    <table class="choose-app">
+                        <thead>
+                            <tr>
+                                <th>Device</th>
+                                <th>Recommended</th>
+                                <th>Also available</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Computer</td>
+                                <td><a href="#iitc-button">IITC Button</a></td>
+                                <td><a href="userscripts.html">Userscripts</a> for Tampermonkey and other userscript managers</td>
+                            </tr>
+                            <tr>
+                                <td>Android</td>
+                                <td><a href="#iitc-prime">IITC Prime</a></td>
+                                <td><a href="#iitc-button">IITC Button</a> in Firefox for Android, <a href="#iitc-mobile">IITC Mobile</a></td>
+                            </tr>
+                            <tr>
+                                <td>iPhone, iPad</td>
+                                <td><a href="#iitc-prime">IITC Prime</a></td>
+                                <td><a href="#iitc-mobile-ios">IITC Mobile for iOS</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="section" id="iitc-button">
+                    <h2 class="top_zero">IITC Button</h2>
+                    <div class="badges">
+                        <span class="badge">chrome</span>
+                        <span class="badge">firefox</span>
+                        <span class="badge">edge</span>
+                        <span class="badge">android</span>
+                        <span class="badge official">official</span>
+                    </div>
+                    <p>A browser extension for the Intel map. IITC and all official plugins are built in and update automatically: turn on the plugins you need from a list, and add community plugins or your own.</p>
+                    <ul class="browser-default">
+                        <li><strong>Chrome, Edge, Opera and other Chromium-based browsers:</strong> <a href="https://chromewebstore.google.com/detail/iitc-button/febaefghpimpenpigafpolgljcfkeakn" target="_blank">Chrome Web Store</a> (release) or <a href="https://chromewebstore.google.com/detail/iitc-button-beta/ocooefombdlaamigiljldgceboohcnai" target="_blank">Chrome Web Store</a> (beta)</li>
+                        <li><strong>Firefox</strong>, including Firefox for Android: <a href="https://addons.mozilla.org/firefox/addon/iitc-button" target="_blank">Firefox Add-ons</a> (release) or <a href="https://addons.mozilla.org/firefox/addon/iitc-button-beta" target="_blank">Firefox Add-ons</a> (beta)</li>
+                    </ul>
+                    <p>Source code: <a href="https://github.com/IITC-CE/IITC-Button/" target="_blank">github.com/IITC-CE/IITC-Button</a></p>
+                    <a href="img/iitc-button-v4.avif" target="_blank"><img class="fullwidth-image" src="img/iitc-button-v4.avif" alt="IITC Button add-on"></a>
+                </div>
+
+                <div class="hr"></div>
+
+                <div class="section" id="iitc-prime">
+                    <h2 class="top_zero">IITC Prime</h2>
+                    <div class="badges">
+                        <span class="badge">android</span>
+                        <span class="badge">iOS</span>
+                        <span class="badge official">official</span>
+                    </div>
+                    <p>A mobile app for Android and iOS with a native interface made for phones and tablets. Like IITC Button, it has IITC and all official plugins built in, updates them automatically and lets you add community plugins.</p>
+                    <ul class="browser-default">
+                        <li><strong>Android (7.0+):</strong> <a href="https://play.google.com/store/apps/details?id=org.exarhteam.iitcprime" target="_blank">Google Play</a> (release &amp; beta) or the <a href="#iitc-fdroid-repo">IITC F-Droid repo</a> (release &amp; beta)</li>
+                        <li><strong>iOS (15+):</strong> <a href="https://apps.apple.com/app/iitc-prime/id6771842665" target="_blank">App Store</a> (release, one-time purchase) or <a href="https://testflight.apple.com/join/KAfZ63P2" target="_blank">TestFlight</a> (beta, free)</li>
+                    </ul>
+                    <p>On iOS, the App Store purchase supports the development of the app. TestFlight beta builds are free and updated more often, but may be less stable.<br>
+                        Android builds share the same signing key on Google Play and the IITC F-Droid repo, so updates install over each other.<br>
+                        Source code: <a href="https://github.com/IITC-CE/IITC-Prime/" target="_blank">github.com/IITC-CE/IITC-Prime</a></p>
+                </div>
+
+                <div class="section">
+                    <div class="card-panel fdroid-repo" id="iitc-fdroid-repo">
+                        <div class="row" style="margin-bottom: 0;">
+                            <div class="col s12 m8">
+                                <h4 class="top_zero">IITC F-Droid repo</h4>
+                                <p>F-Droid is an installable catalogue of FOSS apps for Android. Unlike the official F-Droid repository, the IITC F-Droid repo also provides beta builds and delivers updates instantly. It hosts both IITC Prime and IITC Mobile.</p>
+                                <p>To add this repository to your F-Droid client, scan the QR code (click it to enlarge) or use this URL:</p>
+                                <p><a href="https://static.iitc.app/fdroid/repo?fingerprint=B7899FB661896B374D1003A31BA1C54139A9EFDC6B9D53A70F5180768EF197B9" target="_blank">https://static.iitc.app/fdroid/repo</a></p>
+                                <p>
+                                    If you would like to manually verify the fingerprint (SHA-256) of the repository signing key, here it is:
+                                    <br>
+                                    <blockcode class="fingerprint">
+                                        B7 89 9F B6 61 89 6B 37 4D 10 03 A3 1B A1 C5 41 39 A9 EF DC 6B 9D 53 A7 0F 51 80 76 8E F1 97 B9
+                                    </blockcode>
+                                </p>
+                            </div>
+                            <div class="col m4 qr hide-on-small-only">
+                                <a href="https://static.iitc.app/fdroid/repo/index.png" title="QR: IITC F-Droid repo">
+                                    <img class="qr-code" alt="QR: IITC F-Droid repo" src="https://static.iitc.app/fdroid/repo/index.png">
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hr"></div>
+
+                <div class="section" id="iitc-mobile">
+                    <h2 class="top_zero">IITC Mobile</h2>
+                    <div class="badges">
+                        <span class="badge">android</span>
+                        <span class="badge official">official</span>
+                    </div>
+                    <ul class="browser-default">
+                        <li><strong>Android (5.0+):</strong> <a href="https://play.google.com/store/apps/details?id=org.exarhteam.iitc_mobile" target="_blank">Google Play</a> (release &amp; beta), <a href="https://f-droid.org/packages/org.exarhteam.iitc_mobile/" target="_blank">official F-Droid repo</a> (release) or the <a href="#iitc-fdroid-repo">IITC F-Droid repo</a> (release &amp; beta)</li>
+                        <li><strong>Direct <i>.apk</i>:</strong>
+                            <a href="/build/release/IITC_Mobile-release.apk">release</a> (v{{ release_iitc_version }}),
+                            <a href="/build/beta/IITC_Mobile-beta.apk">beta</a> (v{{ beta_iitc_version }})
+                            — archives: <a href="/build/release_archive/">release</a>, <a href="/build/beta_archive/">beta</a>
+                        </li>
+                    </ul>
+                    <p>Google Play, the official F-Droid repo, and the IITC F-Droid repo / <i>.apk</i> are each signed with a different key, so you can't update across sources. To switch, uninstall the current version first, then install the new one — use the <a href="community_plugins.html#backup-restore-alldata-by-DanielOnDiordna">backup/restore plugin</a> to migrate your data.<br>
+                        Source code: <a href="https://github.com/IITC-CE/ingress-intel-total-conversion/" target="_blank">github.com/IITC-CE/ingress-intel-total-conversion</a></p>
+                </div>
+
+                <div class="hr"></div>
+
+                <div class="section" id="iitc-mobile-ios">
+                    <h2 class="top_zero">IITC Mobile for iOS</h2>
+                    <div class="badges">
+                        <span class="badge">iOS</span>
+                        <span class="badge unofficial">unofficial</span>
+                    </div>
+                    <ul class="browser-default">
+                        <li><strong>iOS (14+):</strong> <a href="https://apps.apple.com/app/iitc-mobile/id1032695947" target="_blank">App Store</a></li>
+                    </ul>
+                    <p>By Hubert Zhang. No longer actively developed.<br>
+                        Source code: <a href="https://github.com/HubertZhang/IITC-Mobile" target="_blank">github.com/HubertZhang/IITC-Mobile</a></p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

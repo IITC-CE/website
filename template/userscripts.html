@@ -1,0 +1,76 @@
+{% extends "__base__.html" %}
+{% block title %}Userscripts — IITC-CE{% endblock %}
+{% block content %}
+
+    <div class="container">
+        <div class="row">
+            <div class="col s12">
+                <div class="section">
+                    <h2>IITC userscripts</h2>
+                    <p>IITC core and plugins as userscripts, for those who already use a userscript manager. IITC Button and the mobile apps have these plugins built in, so you don't need this page for them — see <a href="download.html">Download</a>.</p>
+                    <h4>Requirements</h4>
+                    <p>A userscript manager, for example:</p>
+
+                    <p><strong>Tampermonkey</strong> <i>(proprietary)</i> is the most popular userscript manager. It's available for <a href="https://chrome.google.com/webstore/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank">Chrome</a>, <a href="https://www.microsoft.com/store/apps/9NBLGGH5162S" target="_blank">Microsoft Edge</a>, <a href="https://apps.apple.com/app/tampermonkey/id1482490089" target="_blank">Safari</a>, <a href="https://addons.opera.com/extensions/details/tampermonkey-beta/" target="_blank">Opera</a>, and <a href="https://addons.mozilla.org/firefox/addon/tampermonkey/" target="_blank">Firefox</a>.</p>
+                    <p><strong>Greasemonkey</strong> <i>(MIT License)</i> is a userscript manager made available as a <a href="https://addons.mozilla.org/firefox/addon/greasemonkey/" target="_blank">Mozilla Firefox</a> extension.</p>
+                    <p><strong>Violentmonkey</strong> <i>(MIT License)</i> provides userscripts support for <a href="https://chrome.google.com/webstore/detail/violent-monkey/jinjaccalgkegednnccohejagnlnfdag" target="_blank">Chrome</a>, <a href="https://addons.mozilla.org/firefox/addon/violentmonkey/" target="_blank">Firefox</a> and <a href="https://violentmonkey.github.io/get-it/" target="_blank">Opera</a>.</p>
+                </div>
+                <div class="section">
+                    <h4>Useful links</h4>
+                    <p>IITC core and all plugins in one .zip file:
+                        <a href="/build/release/{{ all_in_one_zip_file.release }}">release</a>,
+                        <a href="/build/beta/{{ all_in_one_zip_file.beta }}">beta</a>
+                    </p>
+                    <p>Archive of previous builds:
+                        <a href="/build/release_archive/">release</a>,
+                        <a href="/build/beta_archive/">beta</a>
+                    </p>
+                </div>
+                <div class="section">
+                    <h4>Download IITC core</h4>
+                    <div class="row">
+                        <div class="col s12 m6 p-0">
+                            <div class="card-panel release">
+                                <h5>Release channel</h5>
+                                <p>This is most tested version, but may not contain new features or fixes. If you are not sure otherwise, this version is the most suitable for you.</p>
+
+                                <a class="btn waves-effect waves-light" href="/build/release/total-conversion-build.user.js">install release version</a>
+                                <p>v{{ release_iitc_version }}</p>
+                            </div>
+                        </div>
+                        <div class="col s12 m6 p-0">
+                            <div class="card-panel beta">
+                                <h5>Beta channel</h5>
+                                <p>Contains new features and fixes that are not yet in Release. But may contain more bugs. Use the Beta version and help with testing if you are a long-time IITC user.</p>
+
+                                <a class="btn waves-effect waves-light" href="/build/beta/total-conversion-build.user.js">install beta version</a>
+                                <p>v{{ beta_iitc_version }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="section">
+                    <div class="section_title">
+                        <h4 class="name">Download IITC plugins</h4>
+                        <div class="title_buttons">
+                            <div class="view">
+                                <a href="#" class="btn lite grid" onclick="setPluginsViewMode('grid');return false"><span class="material-symbols-outlined">grid_view</span></a>
+                                <a href="#" class="btn lite list" onclick="setPluginsViewMode('list');return false"><span class="material-symbols-outlined">lists</span></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p>Plugins extend/modify the IITC experience. You do not need to install all plugins. Some are only useful to a minority of users.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% with %}
+    {% set build_type="core" %}
+    {% include '_plugins_table.html' %}
+    {% endwith %}
+
+    {% include '_plugin_modal.html' %}
+
+{% endblock %}

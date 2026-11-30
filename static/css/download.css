@@ -1,0 +1,13 @@
+.choose-app {
+    max-width: 900px;
+}
+
+.choose-app td, .choose-app th {
+    padding: 0.6rem 0.75rem 0.6rem 0;
+    vertical-align: top;
+}
+
+.choose-app td:first-child {
+    white-space: nowrap;
+    font-weight: 600;
+}

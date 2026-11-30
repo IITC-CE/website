@@ -6,7 +6,7 @@ from jinja2 import Environment, FileSystemLoader
 import os
 
 from pages import index as page_index
-from pages import download_desktop as page_download_desktop
+from pages import userscripts as page_userscripts
 from pages import donate as page_donate
 from pages import community_plugins as page_community_plugins
 from pages import __filelist__ as page_filelist
@@ -24,11 +24,11 @@ def generate_page(page):
         markers['telegram_widget'] = widget
         markers['screenshots_carousel'] = page_index.get_screenshots_carousel()
 
-    if page in ["download_desktop.html", "download_mobile.html"]:
+    if page in ["download.html", "userscripts.html"]:
         markers.update(page_utils.get_meta_markers())
 
-    if page == "download_desktop.html":
-        markers.update(page_download_desktop.get_zip_file_names())
+    if page == "userscripts.html":
+        markers.update(page_userscripts.get_zip_file_names())
 
     if page == "community_plugins.html":
         markers.update(page_community_plugins.get_community_plugins_by_categories())
