@@ -23,7 +23,6 @@
     <link type="text/css" rel="stylesheet" href="{{ 'css/telegram-widget-frame.css' | md5sum }}" media="screen,projection"/>
     <link type="text/css" rel="stylesheet" href="{{ 'css/iitc-screenshots.css' | md5sum }}" media="screen,projection"/>
     <link type="text/css" rel="stylesheet" href="{{ 'css/donate.css' | md5sum }}" media="screen,projection"/>
-    <link type="text/css" rel="stylesheet" href="{{ 'css/faq.css' | md5sum }}" media="screen,projection"/>
     <link type="text/css" rel="stylesheet" href="{{ 'css/download.css' | md5sum }}" media="screen,projection"/>
     <link type="text/css" rel="stylesheet" href="{{ 'css/section-title.css' | md5sum }}" media="screen,projection"/>
     <link type="text/css" rel="stylesheet" href="{{ 'css/privacy.css' | md5sum }}" media="screen,projection"/>
@@ -56,11 +55,11 @@
                 </a>
             </li>
             <li class="index"><a {% if active_page == "index.html" %}class="active" {% endif %}href="/"><span class="material-symbols-outlined">home</span> Home</a></li>
-            <li><a href="https://github.com/IITC-CE/ingress-intel-total-conversion/releases" target="_blank"><span class="material-symbols-outlined">release_alert</span> Release notes <div class="spacer"></div><span class="material-symbols-outlined">exit_to_app</span></a></li>
-            <li><a {% if active_page == "faq.html" %}class="active" {% endif %}href="faq.html"><span class="material-symbols-outlined">help</span> FAQ</a></li>
             <li><a {% if active_page == "download.html" %}class="active" {% endif %}href="download.html"><span class="material-symbols-outlined">download</span> Download</a></li>
             <li><a {% if active_page == "userscripts.html" %}class="active" {% endif %}href="userscripts.html"><span class="material-symbols-outlined">code</span> Userscripts</a></li>
             <li><a {% if active_page == "community_plugins.html" %}class="active" {% endif %}href="community_plugins.html"><span class="material-symbols-outlined">extension</span> Community plugins</a></li>
+            <li><a href="https://github.com/IITC-CE/ingress-intel-total-conversion/wiki" target="_blank"><span class="material-symbols-outlined">menu_book</span> Wiki <div class="spacer"></div><span class="material-symbols-outlined">exit_to_app</span></a></li>
+            <li><a href="https://github.com/IITC-CE/ingress-intel-total-conversion/releases" target="_blank"><span class="material-symbols-outlined">release_alert</span> Release notes <div class="spacer"></div><span class="material-symbols-outlined">exit_to_app</span></a></li>
             <li><a href="https://weblate.iitc.app" target="_blank"><span class="material-symbols-outlined">translate</span> Localization <div class="spacer"></div><span class="material-symbols-outlined">exit_to_app</span></a></li>
             <li><a href="https://github.com/IITC-CE/ingress-intel-total-conversion/" target="_blank"><span class="material-symbols-outlined">developer_board</span> GitHub Repository <div class="spacer"></div><span class="material-symbols-outlined">exit_to_app</span></a></li>
             <li><a {% if active_page == "donate.html" %}class="active" {% endif %}href="donate.html"><span class="material-symbols-outlined">volunteer_activism</span> Donate</a></li>
