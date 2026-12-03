@@ -2,7 +2,7 @@
 // @author         jonatkins
 // @name           IITC plugin: Missions
 // @category       Info
-// @version        0.4.0.20261202.100901
+// @version        0.4.0.20261203.100615
 // @description    View missions. Marking progress on waypoints/missions basis. Showing mission paths on the map.
 // @id             missions
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,12 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-02-100901';
+plugin_info.dateTimeVersion = '2026-12-03-100615';
 plugin_info.pluginId = 'missions';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
-/* global IITC, L -- eslint */
+/* global IITC, L, Sortable -- eslint */
 
 var changelog = [
   {
@@ -250,7 +250,7 @@ window.plugin.missions = {
           content.parentNode.removeChild(content);
           delete this.tabHeaders[id];
           delete this.tabMarkers[id];
-          $(this.tabs).tabs('refresh').find('.ui-tabs-nav').sortable('refresh');
+          $(this.tabs).tabs('refresh');
         }.bind(this),
         false
       );
@@ -259,7 +259,6 @@ window.plugin.missions = {
       content.id = 'mission_pane_' + id;
       var tabs = $(this.tabs);
       tabs.tabs('refresh');
-      tabs.find('.ui-tabs-nav').sortable('refresh');
       tabs.tabs('option', 'active', -1);
       if (IITC.utils.isSmartphone()) {
         window.show('plugin-missions');
@@ -1284,6 +1283,10 @@ window.plugin.missions = {
 .plugin-mission-pane > button {\
 	padding: 0.3em 2em;\
 }\
+/* the dragged tab stays as the empty place it will drop at */\
+.plugin-mission-pane .sortable-ghost > * {\
+	visibility: hidden;\
+}\
 \
 .plugin-mission-summary {\
 	padding: 5px;\
@@ -1469,23 +1472,22 @@ window.plugin.missions = {
       this.tabHeaders = {};
       this.tabMarkers = {};
 
-      $(this.tabs)
-        .tabs({
-          activate: function (event, ui) {
-            if (!ui.newTab) return;
+      $(this.tabs).tabs({
+        activate: (event, ui) => {
+          if (!ui.newTab) return;
 
-            var header = $(ui.newTab)[0];
-            var id = header.dataset['mission_id'];
-            this.highlightMissionLayers(this.tabMarkers[id]);
-          }.bind(this),
-        })
-        .find('.ui-tabs-nav')
-        .sortable({
-          axis: 'x',
-          stop: function () {
-            $(this.tabs).tabs('refresh');
-          },
-        });
+          const id = ui.newTab[0].dataset.mission_id;
+          this.highlightMissionLayers(this.tabMarkers[id]);
+        },
+      });
+      // the tabs are put in order by dragging, after a press of a while, so that the bar still scrolls
+      new Sortable(this.tabBar, {
+        direction: 'horizontal',
+        animation: 100,
+        delay: 200,
+        delayOnTouchOnly: true,
+        onEnd: () => $(this.tabs).tabs('refresh'),
+      });
 
       window.app.addPane('plugin-missions', 'Missions', 'route');
       window.addHook('paneChanged', this.onPaneChanged.bind(this));
