@@ -2,7 +2,7 @@
 // @author         breunigs
 // @name           IITC plugin: Player activity tracker
 // @category       Layer
-// @version        0.14.2.20261207.142632
+// @version        0.14.2.20261207.144301
 // @description    Draw trails for the path a user took onto the map based on status messages in COMMs. Keeps three hours of data by default. Does not request chat data on its own, even if that would be useful.
 // @id             player-activity-tracker
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-07-142632';
+plugin_info.dateTimeVersion = '2026-12-07-144301';
 plugin_info.pluginId = 'player-activity-tracker';
 //END PLUGIN AUTHORS NOTE
 
@@ -180,6 +180,15 @@ window.plugin.playerTracker.setup = function () {
 .plugin-player-tracker-events .time {\
 	opacity: 0.6;\
 	white-space: nowrap;\
+}\
+\
+/* the latest row, where the player was last seen */\
+.plugin-player-tracker-events tr:first-child {\
+	font-weight: bold;\
+}\
+\
+.plugin-player-tracker-events tr:first-child .time {\
+	opacity: 1;\
 }\
 \
 .leaflet-tooltip.plugin-player-tracker-label {\
@@ -699,28 +708,19 @@ window.plugin.playerTracker.drawData = function () {
       header.append(level);
     }
 
-    popup.append(
-      el('div', {}, 'Last seen ', el('b', {}, window.plugin.playerTracker.timeElement(last.time))),
-      el('div', { className: 'plugin-player-tracker-popup-line' }, 'at ', window.plugin.playerTracker.portalLink(last))
-    );
-
-    // the latest actions, or in the compact view the previous locations, the newest first; an event an extension
+    // the latest actions, or in the compact view the latest locations, the newest first; an event an extension
     // of the plugin stored without its messages shows as its portal
     const rows = (
-      detailed
-        ? playerData.events.flatMap((ev) => (ev.actions?.length ? ev.actions : ev))
-        : playerData.events.slice(-window.PLAYER_TRACKER_MAX_DISPLAY_EVENTS, -1)
+      detailed ? playerData.events.flatMap((ev) => (ev.actions?.length ? ev.actions : ev)) : playerData.events.slice(-window.PLAYER_TRACKER_MAX_DISPLAY_EVENTS)
     ).sort((a, b) => b.time - a.time);
-    if (rows.length > 0) {
-      const table = el('table', { className: 'plugin-player-tracker-events' });
-      for (const row of rows.slice(0, window.PLAYER_TRACKER_MAX_DISPLAY_EVENTS)) {
-        const what = row.markup
-          ? window.plugin.playerTracker.actionElement(row.markup)
-          : el('div', { className: 'plugin-player-tracker-popup-line' }, window.plugin.playerTracker.portalLink(row));
-        table.append(el('tr', {}, el('td', { className: 'time' }, window.plugin.playerTracker.timeElement(row.time)), el('td', { className: 'entry' }, what)));
-      }
-      popup.append(table);
+    const table = el('table', { className: 'plugin-player-tracker-events' });
+    for (const row of rows.slice(0, window.PLAYER_TRACKER_MAX_DISPLAY_EVENTS)) {
+      const what = row.markup
+        ? window.plugin.playerTracker.actionElement(row.markup)
+        : el('div', { className: 'plugin-player-tracker-popup-line' }, window.plugin.playerTracker.portalLink(row));
+      table.append(el('tr', {}, el('td', { className: 'time' }, window.plugin.playerTracker.timeElement(row.time)), el('td', { className: 'entry' }, what)));
     }
+    popup.append(table);
 
     // marker opacity
     var relOpacity = 1 - (now - last.time) / window.PLAYER_TRACKER_MAX_TIME;
