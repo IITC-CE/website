@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         jonatkins
 // @name           IITC: Ingress intel map total conversion
-// @version        0.43.2.20261203.100615
+// @version        0.43.2.20261207.140620
 // @description    Total conversion for the ingress intel map.
 // @run-at         document-end
 // @id             total-conversion-build
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-03-100615';
+plugin_info.dateTimeVersion = '2026-12-07-140620';
 plugin_info.pluginId = 'total-conversion-build';
 //END PLUGIN AUTHORS NOTE
 
@@ -228,7 +228,7 @@ window.script_info.changelog = [
 if (document.documentElement.getAttribute('itemscope') !== null) {
   throw new Error('Ingress Intel Website is down, not a userscript issue.');
 }
-window.iitcBuildDate = '2026-12-03-100615';
+window.iitcBuildDate = '2026-12-07-140620';
 
 // disable vanilla JS
 window.onload = function () {};
@@ -2301,7 +2301,7 @@ function updateControlBarZIndex() {
  * @function boot
  */
 function boot() {
-  log.log('loading done, booting. Built: ' + '2026-12-03-100615');
+  log.log('loading done, booting. Built: ' + '2026-12-07-140620');
   if (window.deviceID) {
     log.log('Your device ID: ' + window.deviceID);
   }
@@ -29539,6 +29539,7 @@ const getLinkAmpRangeBoost = function (d) {
  * @param {number} fieldCount - The number of fields attached to the portal.
  * @param {number} linkCount - The number of links attached to the portal.
  * @returns {Object} An object detailing various components of AP gain, including totals for friendly and enemy factions.
+ *   `reclaimAp` is the extra AP for reclaiming a Machina portal (0 for portals of other factions) and is included in `enemyAp`.
  */
 const getAttackApGain = function (d, fieldCount, linkCount) {
   if (!fieldCount) fieldCount = 0;
@@ -29568,7 +29569,8 @@ const getAttackApGain = function (d, fieldCount, linkCount) {
   const fieldAp = fieldCount * window.DESTROY_FIELD;
   const destroyAp = resoAp + linkAp + fieldAp;
   const captureAp = window.CAPTURE_PORTAL + 8 * window.DEPLOY_RESONATOR + window.COMPLETION_BONUS;
-  const enemyAp = destroyAp + captureAp;
+  const reclaimAp = window.teamStringToId(d.team) === window.TEAM_MAC ? window.RECLAIM_PORTAL_FROM_MACHINA : 0;
+  const enemyAp = destroyAp + captureAp + reclaimAp;
   const deployCount = 8 - resoCount;
   const completionAp = deployCount > 0 ? window.COMPLETION_BONUS : 0;
   let upgradeCount = 0;
@@ -29589,6 +29591,7 @@ const getAttackApGain = function (d, fieldCount, linkCount) {
     destroyAp: destroyAp,
     resoAp: resoAp,
     captureAp: captureAp,
+    reclaimAp: reclaimAp,
   };
 };
 
@@ -31130,6 +31133,7 @@ const getAttackApGainText = function (d, fieldCount, linkCount) {
   t += 'Enemy AP:\t' + breakdown.enemyAp + '\n';
   t += '  Destroy AP:\t' + breakdown.destroyAp + '\n';
   t += '  Capture AP:\t' + breakdown.captureAp + '\n';
+  if (breakdown.reclaimAp) t += '  Reclaim AP:\t' + breakdown.reclaimAp + '\n';
 
   return ['AP Gain', window.digits(totalGain), t];
 };
