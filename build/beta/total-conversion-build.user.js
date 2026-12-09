@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         jonatkins
 // @name           IITC: Ingress intel map total conversion
-// @version        0.43.2.20261207.144301
+// @version        0.43.2.20261209.080236
 // @description    Total conversion for the ingress intel map.
 // @run-at         document-end
 // @id             total-conversion-build
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-07-144301';
+plugin_info.dateTimeVersion = '2026-12-09-080236';
 plugin_info.pluginId = 'total-conversion-build';
 //END PLUGIN AUTHORS NOTE
 
@@ -228,7 +228,7 @@ window.script_info.changelog = [
 if (document.documentElement.getAttribute('itemscope') !== null) {
   throw new Error('Ingress Intel Website is down, not a userscript issue.');
 }
-window.iitcBuildDate = '2026-12-07-144301';
+window.iitcBuildDate = '2026-12-09-080236';
 
 // disable vanilla JS
 window.onload = function () {};
@@ -2301,7 +2301,7 @@ function updateControlBarZIndex() {
  * @function boot
  */
 function boot() {
-  log.log('loading done, booting. Built: ' + '2026-12-07-144301');
+  log.log('loading done, booting. Built: ' + '2026-12-09-080236');
   if (window.deviceID) {
     log.log('Your device ID: ' + window.deviceID);
   }
@@ -35733,12 +35733,15 @@ const TEXT_TO_TABLE_TAGS = ['hr', 'br', 'b', 'i', 'strong', 'em', 'span', 'mark'
  *
  * @memberof IITC.utils
  * @function textToTable
- * @param {string} text - The text to convert.
+ * @param {string} text - The text to convert. Other values are converted to a string first (`null` and `undefined`
+ *   give an empty string).
  * @param {string[]} [allowedTags] - tags kept as HTML; by default `hr`, `br`, `b`, `i`, `strong`, `em`, `span` and
  *   `mark`, and an empty list for plain text
  * @returns {string} The resulting HTML.
  */
 const textToTable = function (text, allowedTags = TEXT_TO_TABLE_TAGS) {
+  text = String(text ?? '');
+
   // If no tabs are present, replace newlines with <br> and return
   if (!text.includes('\t')) return IITC.utils.escapeHtml(text, allowedTags).replace(/\n/g, '<br>');
 
