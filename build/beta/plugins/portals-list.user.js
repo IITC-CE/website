@@ -2,7 +2,7 @@
 // @author         teo96
 // @name           IITC plugin: Portals list
 // @category       Info
-// @version        0.4.6.20261209.160203
+// @version        0.4.6.20261210.083934
 // @description    Display a sortable list of all visible portals with full details about the team, resonators, links, etc.
 // @id             portals-list
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-09-160203';
+plugin_info.dateTimeVersion = '2026-12-10-083934';
 plugin_info.pluginId = 'portals-list';
 //END PLUGIN AUTHORS NOTE
 
@@ -173,7 +173,7 @@ window.plugin.portalslist.fields = [
     value: function (portal) {
       var links = IITC.portal.getLinks(portal.options.guid);
       var fields = IITC.portal.getFieldsCount(portal.options.guid);
-      return window.plugin.portalslist.portalApGainMaths(portal.options.data.resCount, links.in.length + links.out.length, fields);
+      return window.plugin.portalslist.portalApGainMaths(portal.options.data.resCount, links.in.length + links.out.length, fields, portal.options.team);
     },
     sortValue: function (value) {
       return value.enemyAp;
@@ -184,6 +184,7 @@ window.plugin.portalslist.fields = [
         title += `Friendly AP:\t${value.friendlyAp}\n- deploy ${8 - portal.options.data.resCount} resonator(s)\n- upgrades/mods unknown\n`;
       }
       title += `Enemy AP:\t${value.enemyAp}\n- Destroy AP:\t${value.destroyAp}\n- Capture AP:\t${value.captureAp}`;
+      if (value.reclaimAp) title += `\n- Reclaim AP:\t${value.reclaimAp}`;
 
       $(cell).addClass('alignR').addClass('help').attr('data-popover', title).html(window.digits(value.enemyAp));
     },
@@ -774,9 +775,9 @@ var setup = function () {
 ').appendTo('head');
 };
 
-// given counts of resonators, links and fields, calculate the available AP
+// given counts of resonators, links and fields and the numeric team id, calculate the available AP
 // doesn't take account AP for resonator upgrades or AP for adding mods
-window.plugin.portalslist.portalApGainMaths = function (resCount, linkCount, fieldCount) {
+window.plugin.portalslist.portalApGainMaths = function (resCount, linkCount, fieldCount, team) {
   var deployAp = (8 - resCount) * window.DEPLOY_RESONATOR;
   if (resCount === 0) deployAp += window.CAPTURE_PORTAL;
   if (resCount !== 8) deployAp += window.COMPLETION_BONUS;
@@ -788,7 +789,8 @@ window.plugin.portalslist.portalApGainMaths = function (resCount, linkCount, fie
   var destroyFieldAp = fieldCount * window.DESTROY_FIELD;
   var captureAp = window.CAPTURE_PORTAL + 8 * window.DEPLOY_RESONATOR + window.COMPLETION_BONUS;
   var destroyAp = destroyResoAp + destroyLinkAp + destroyFieldAp;
-  var enemyAp = destroyAp + captureAp;
+  const reclaimAp = team === window.TEAM_MAC ? window.RECLAIM_PORTAL_FROM_MACHINA : 0;
+  var enemyAp = destroyAp + captureAp + reclaimAp;
 
   return {
     friendlyAp: friendlyAp,
@@ -796,6 +798,7 @@ window.plugin.portalslist.portalApGainMaths = function (resCount, linkCount, fie
     destroyAp: destroyAp,
     destroyResoAp: destroyResoAp,
     captureAp: captureAp,
+    reclaimAp,
   };
 };
 
