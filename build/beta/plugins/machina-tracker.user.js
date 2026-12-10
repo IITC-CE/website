@@ -2,7 +2,7 @@
 // @name           IITC plugin: Machina tracker
 // @author         McBen
 // @category       Layer
-// @version        1.1.3.20261210.083934
+// @version        1.1.3.20261210.085813
 // @description    Show locations of Machina activities
 // @id             machina-tracker
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'machina-tracker';
 //END PLUGIN AUTHORS NOTE
 
@@ -121,7 +121,7 @@ ul.plugin-machina-tracker-link-list li::before {\
   machinaTracker.drawnTraces = new L.LayerGroup([], { minZoom: machinaTracker.MACHINA_TRACKER_MIN_ZOOM });
   window.addLayerGroup('Machina Tracker', machinaTracker.drawnTraces, true);
 
-  window.addHook('publicChatDataAvailable', machinaTracker.handleData);
+  IITC.hooks.on('publicChatDataAvailable', machinaTracker.handleData);
 
   window.map.on('zoomend', machinaTracker.zoomListener);
   machinaTracker.zoomListener();

@@ -2,7 +2,7 @@
 // @author         fstopienski
 // @name           IITC plugin: Linked portals
 // @category       Portal Info
-// @version        0.4.5.20261210.083934
+// @version        0.4.5.20261210.085813
 // @description    Try to show the linked portals (image, name and link direction) in portal detail view and jump to linked portal on click.  Some details may not be available if the linked portal is not in the current view.
 // @id             linked-portals-show
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'linked-portals-show';
 //END PLUGIN AUTHORS NOTE
 
@@ -258,13 +258,13 @@ showLinkedPortal.removePreview = function () {
 };
 
 function setup() {
-  window.addHook('portalSelected', function (data) {
+  IITC.hooks.on('portalSelected', function (data) {
     var sel = data.selectedPortalGuid;
     var unsel = data.unselectedPortalGuid;
     lastPortal = sel !== unsel ? unsel : lastPortal;
   });
 
-  window.addHook('portalDetailsUpdated', showLinkedPortal.portalDetail);
+  IITC.hooks.on('portalDetailsUpdated', showLinkedPortal.portalDetail);
   $('<style>').prop('type', 'text/css').html('\
 #portaldetails #level {\
 	text-align: center;\

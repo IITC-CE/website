@@ -2,7 +2,7 @@
 // @author         jonatkins
 // @name           IITC plugin: Ingress scoring regions
 // @category       Layer
-// @version        0.3.5.20261210.083934
+// @version        0.3.5.20261210.085813
 // @description    Show the regional scoring cells grid on the map
 // @id             regions
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,12 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'regions';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
-/* global L -- eslint */
+/* global IITC, L -- eslint */
 
 var changelog = [
   {
@@ -422,7 +422,7 @@ S2.S2Cell.prototype.getNeighbors = function() {
 
   window.map.on('moveend', window.plugin.regions.update);
 
-  window.addHook('search', window.plugin.regions.search);
+  IITC.hooks.on('search', window.plugin.regions.search);
 
   window.plugin.regions.update();
 };

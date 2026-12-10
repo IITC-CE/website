@@ -2,7 +2,7 @@
 // @author         Hollow011
 // @name           IITC plugin: Available AP statistics
 // @category       Info
-// @version        0.4.7.20261210.083934
+// @version        0.4.7.20261210.085813
 // @description    Displays the per-team AP gains available in the current view.
 // @id             ap-stats
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'ap-stats';
 //END PLUGIN AUTHORS NOTE
 
@@ -63,8 +63,8 @@ window.plugin.compAPStats.setupCallback = function () {
   window.plugin.compAPStats.update(false);
 
   // make the value update when the map data updates
-  window.addHook('mapDataRefreshEnd', window.plugin.compAPStats.mapDataRefreshEnd);
-  window.addHook('requestFinished', window.plugin.compAPStats.requestFinished);
+  IITC.hooks.on('mapDataRefreshEnd', window.plugin.compAPStats.mapDataRefreshEnd);
+  IITC.hooks.on('requestFinished', window.plugin.compAPStats.requestFinished);
 };
 
 window.plugin.compAPStats.mapDataRefreshEnd = function () {

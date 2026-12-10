@@ -2,7 +2,7 @@
 // @author         ZasoGD
 // @name           IITC plugin: Portal Names
 // @category       Layer
-// @version        0.2.5.20261210.083934
+// @version        0.2.5.20261210.085813
 // @description    Show portal names on the map.
 // @id             portal-names
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,12 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'portal-names';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
-/* global L -- eslint */
+/* global IITC, L -- eslint */
 
 var changelog = [
   { version: '0.2.5', changes: ['Refactoring: update Leaflet API usage'] },
@@ -203,12 +203,12 @@ var setup = function () {
   window.plugin.portalNames.labelLayerGroup = new L.LayerGroup();
   window.layerChooser.addOverlay(window.plugin.portalNames.labelLayerGroup, 'Portal Names');
 
-  window.addHook('requestFinished', function () {
+  IITC.hooks.on('requestFinished', function () {
     setTimeout(function () {
       window.plugin.portalNames.delayedUpdatePortalLabels(3.0);
     }, 1);
   });
-  window.addHook('mapDataRefreshEnd', function () {
+  IITC.hooks.on('mapDataRefreshEnd', function () {
     window.plugin.portalNames.delayedUpdatePortalLabels(0.5);
   });
   window.map.on('overlayadd overlayremove', function () {

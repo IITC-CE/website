@@ -2,7 +2,7 @@
 // @author         screach
 // @name           IITC plugin: Links to moved portals
 // @category       Layer
-// @version        0.1.3.20261210.083934
+// @version        0.1.3.20261210.085813
 // @description    Show links to portals with different location data
 // @id             links-to-moved-portals
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'links-to-moved-portals';
 //END PLUGIN AUTHORS NOTE
 
@@ -134,9 +134,9 @@ var createLayer = () => {
 };
 
 var addHooks = () => {
-  window.addHook('mapDataRefreshEnd', plugin.checkAllLinks);
-  window.addHook('portalDetailsUpdated', plugin.portalLoaded);
-  window.addHook('linkRemoved', plugin.onLinkRemoved);
+  IITC.hooks.on('mapDataRefreshEnd', plugin.checkAllLinks);
+  IITC.hooks.on('portalDetailsUpdated', plugin.portalLoaded);
+  IITC.hooks.on('linkRemoved', plugin.onLinkRemoved);
 };
 
 var setup = () => {

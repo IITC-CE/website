@@ -2,7 +2,7 @@
 // @author         xelio
 // @name           IITC plugin: Keys
 // @category       Misc
-// @version        0.4.4.20261210.083934
+// @version        0.4.4.20261210.085813
 // @description    Allow manual entry of key counts for each portal. Use the 'keys-on-map' plugin to show the numbers on the map, and 'sync' to share between multiple browsers or desktop/mobile.
 // @id             keys
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,11 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'keys';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
+/* global IITC -- eslint */
 
 var changelog = [
   {
@@ -100,7 +101,7 @@ window.plugin.keys.addKey = function (addCount, guid) {
     window.plugin.keys.storeLocal(window.plugin.keys.KEY);
     window.plugin.keys.storeLocal(window.plugin.keys.UPDATE_QUEUE);
     window.plugin.keys.updateDisplayCount();
-    window.runHooks('pluginKeysUpdateKey', { guid: guid, count: newCount });
+    IITC.hooks.fire('pluginKeysUpdateKey', { guid: guid, count: newCount });
     window.plugin.keys.delaySync();
   }
 };
@@ -129,7 +130,7 @@ window.plugin.keys.syncNow = function () {
 window.plugin.keys.registerFieldForSyncing = () => {
   // sync may not be loaded yet, and fires this hook once it is
   if (!window.plugin.sync) {
-    window.addHook('pluginSyncReady', window.plugin.keys.registerFieldForSyncing);
+    IITC.hooks.on('pluginSyncReady', window.plugin.keys.registerFieldForSyncing);
     return;
   }
   window.plugin.sync.registerMapForSync('keys', 'keys', window.plugin.keys.syncCallback, window.plugin.keys.syncInitialed);
@@ -143,7 +144,7 @@ window.plugin.keys.syncCallback = function (pluginName, fieldName, e, fullUpdate
     // fire 'pluginKeysRefreshAll' to notify a full update
     if (fullUpdated) {
       window.plugin.keys.updateDisplayCount();
-      window.runHooks('pluginKeysRefreshAll');
+      IITC.hooks.fire('pluginKeysRefreshAll');
       return;
     }
 
@@ -156,7 +157,7 @@ window.plugin.keys.syncCallback = function (pluginName, fieldName, e, fullUpdate
       delete window.plugin.keys.updateQueue[e.property];
       window.plugin.keys.storeLocal(window.plugin.keys.UPDATE_QUEUE);
       window.plugin.keys.updateDisplayCount();
-      window.runHooks('pluginKeysUpdateKey', { guid: e.property, count: window.plugin.keys.keys[e.property] });
+      IITC.hooks.fire('pluginKeysUpdateKey', { guid: e.property, count: window.plugin.keys.keys[e.property] });
     }
   }
 };
@@ -280,11 +281,11 @@ window.plugin.keys.setupContent = function () {
 };
 
 window.plugin.keys.setupPortalsList = function () {
-  window.addHook('pluginKeysUpdateKey', function (data) {
+  IITC.hooks.on('pluginKeysUpdateKey', function (data) {
     $('[data-list-keycount="' + data.guid + '"]').text(data.count);
   });
 
-  window.addHook('pluginKeysRefreshAll', function () {
+  IITC.hooks.on('pluginKeysRefreshAll', function () {
     $('[data-list-keycount]').each(function (i, element) {
       var guid = element.getAttribute('data-list-keycount');
       $(element).text(window.plugin.keys.keys[guid] || 0);
@@ -348,7 +349,7 @@ var setup = function () {
   window.plugin.keys.setupContent();
   window.plugin.keys.loadLocal(window.plugin.keys.UPDATE_QUEUE);
   window.plugin.keys.loadKeys();
-  window.addHook('portalDetailsUpdated', window.plugin.keys.addToSidebar);
+  IITC.hooks.on('portalDetailsUpdated', window.plugin.keys.addToSidebar);
   window.plugin.keys.registerFieldForSyncing();
 
   if (window.plugin.portalslist) {

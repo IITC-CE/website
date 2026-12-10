@@ -2,7 +2,7 @@
 // @author         ZasoGD
 // @name           IITC plugin: Multi Projects Extension
 // @category       Controls
-// @version        0.2.0.20261210.083934
+// @version        0.2.0.20261210.085813
 // @description    Create separated projects in some plugins.
 // @id             multi-projects-extension
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'multi-projects-extension';
 //END PLUGIN AUTHORS NOTE
 
@@ -364,7 +364,7 @@ window.plugin.mpe.action.switchProject = function (PJ, storageKey) {
     },
   };
 
-  window.runHooks('mpe', data);
+  IITC.hooks.fire('mpe', data);
 };
 
 window.plugin.mpe.action.createNewProject = function (PJ, label) {
@@ -435,7 +435,7 @@ window.plugin.mpe.action.reportDelete = (PJ, storageKey) => {
   const pj = window.plugin.mpe.obj.projects[PJ];
   window.plugin.mpe.ui.redrawHTMLOptions(PJ);
   IITC.options.refresh(window.plugin.mpe.PAGE_ID);
-  window.runHooks('mpe', {
+  IITC.hooks.fire('mpe', {
     event: 'delete',
     data: {
       namespace: pj.namespace,
@@ -500,7 +500,7 @@ window.plugin.mpe.setMultiProjects = function (settings) {
 window.plugin.mpe.action.restoreProject = (PJ) => {
   // the switch runs plugin code that expects every plugin to be set up
   if (!window.iitcLoaded) {
-    window.addHook('iitcLoaded', () => window.plugin.mpe.action.restoreProject(PJ));
+    IITC.hooks.on('iitcLoaded', () => window.plugin.mpe.action.restoreProject(PJ));
     return;
   }
 
@@ -624,7 +624,7 @@ var setup = function () {
   pendingProjects.splice(0).forEach((settings) => window.plugin.mpe.setMultiProjects(settings));
 
   // lets plugins that ran before MPE register their projects
-  window.runHooks('pluginMpeReady');
+  IITC.hooks.fire('pluginMpeReady');
 };
 
 setup.priority = 'highest';

@@ -2,7 +2,7 @@
 // @author         mcben
 // @name           IITC plugin: Cross links
 // @category       Draw
-// @version        1.3.4.20261210.083934
+// @version        1.3.4.20261210.085813
 // @description    Checks for existing links that cross planned links. Requires draw-tools plugin.
 // @id             cross-links
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,12 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'cross-links';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
-/* global L -- eslint */
+/* global IITC, L -- eslint */
 
 var changelog = [
   {
@@ -289,7 +289,7 @@ var setup = function () {
   window.plugin.crossLinks.createLayer();
 
   // events
-  window.addHook('pluginDrawTools', function (e) {
+  IITC.hooks.on('pluginDrawTools', function (e) {
     if (e.event === 'layerCreated') {
       // we can just test the new layer in this case
       window.plugin.crossLinks.testAllLinksAgainstLayer(e.layer);
@@ -299,8 +299,8 @@ var setup = function () {
     }
   });
 
-  window.addHook('linkAdded', window.plugin.crossLinks.onLinkAdded);
-  window.addHook('mapDataRefreshEnd', window.plugin.crossLinks.onMapDataRefreshEnd);
+  IITC.hooks.on('linkAdded', window.plugin.crossLinks.onLinkAdded);
+  IITC.hooks.on('mapDataRefreshEnd', window.plugin.crossLinks.onMapDataRefreshEnd);
 };
 
 setup.info = plugin_info; //add the script info data to the function as a property

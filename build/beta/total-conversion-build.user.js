@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         jonatkins
 // @name           IITC: Ingress intel map total conversion
-// @version        0.43.2.20261210.083934
+// @version        0.43.2.20261210.085813
 // @description    Total conversion for the ingress intel map.
 // @run-at         document-end
 // @id             total-conversion-build
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'total-conversion-build';
 //END PLUGIN AUTHORS NOTE
 
@@ -228,7 +228,7 @@ window.script_info.changelog = [
 if (document.documentElement.getAttribute('itemscope') !== null) {
   throw new Error('Ingress Intel Website is down, not a userscript issue.');
 }
-window.iitcBuildDate = '2026-12-10-083934';
+window.iitcBuildDate = '2026-12-10-085813';
 
 // disable vanilla JS
 window.onload = function () {};
@@ -1547,7 +1547,7 @@ window.runOnAppBeforeBoot = function () {
 
   // add iitc hooks ************************************************************
   if (window.app.switchToPane) {
-    window.addHook('paneChanged', function (name) {
+    IITC.hooks.on('paneChanged', function (name) {
       // https://stackoverflow.com/a/59158952/2520247
       window.app.switchToPane(name);
     });
@@ -1555,7 +1555,7 @@ window.runOnAppBeforeBoot = function () {
 
   // forward the base map theme (light/dark) to the app
   if (window.app.setMapDarkMode) {
-    window.addHook('baseLayerChanged', function (data) {
+    IITC.hooks.on('baseLayerChanged', function (data) {
       window.app.setMapDarkMode(data.isDark);
     });
   }
@@ -1608,7 +1608,7 @@ window.runOnAppAfterBoot = function () {
     };
 
     window.map.on('moveend', setAppPermalink);
-    window.addHook('portalSelected', setAppPermalink);
+    IITC.hooks.on('portalSelected', setAppPermalink);
   }
 
   // hide layer chooser if booted with the iitcm app
@@ -1681,7 +1681,7 @@ window.artifact.setup = function () {
     action: window.artifact.showArtifactList,
   });
 
-  window.addHook('mapDataEntityInject', window.artifact.entityInject);
+  IITC.hooks.on('mapDataEntityInject', window.artifact.entityInject);
 };
 
 /**
@@ -1747,7 +1747,7 @@ window.artifact.processData = function (data) {
   window.artifact.clearData();
 
   window.artifact.processResult(data.result);
-  window.runHooks('artifactsUpdated', { old: oldArtifacts, new: window.artifact.entities });
+  IITC.hooks.fire('artifactsUpdated', { old: oldArtifacts, new: window.artifact.entities });
 
   // redraw the artifact layer
   window.artifact.updateLayer();
@@ -2302,11 +2302,12 @@ function prepPluginsToLoad() {
  * update Z-Index of plugins buttons in leaflet container
  */
 function updateControlBarZIndex() {
-  $('.leaflet-control-container .leaflet-top.leaflet-left').children().each((index, element) => {
-    element.style.zIndex = (10100 - index).toString();
-  });
+  $('.leaflet-control-container .leaflet-top.leaflet-left')
+    .children()
+    .each((index, element) => {
+      element.style.zIndex = (10100 - index).toString();
+    });
 }
-
 
 /**
  * The main boot function that initializes IITC. It is responsible for setting up the map,
@@ -2314,7 +2315,7 @@ function updateControlBarZIndex() {
  * @function boot
  */
 function boot() {
-  log.log('loading done, booting. Built: ' + '2026-12-10-083934');
+  log.log('loading done, booting. Built: ' + '2026-12-10-085813');
   if (window.deviceID) {
     log.log('Your device ID: ' + window.deviceID);
   }
@@ -2354,7 +2355,7 @@ function boot() {
   IITC.map.initialize();
 
   window.iitcLoaded = true;
-  window.runHooks('iitcLoaded');
+  IITC.hooks.fire('iitcLoaded');
 
   updateControlBarZIndex();
 }
@@ -19316,7 +19317,7 @@ chat.nicknameClicked = (event, nickname) => {
   }
   const hookData = { event: event, nickname: nickname };
 
-  if (window.runHooks('nicknameClicked', hookData)) {
+  if (IITC.hooks.fire('nicknameClicked', hookData)) {
     chat.addNickname(`@${nickname}`);
   }
 
@@ -20570,10 +20571,10 @@ function _handleChannel(channel, data, olderMsgs, ascendingTimestampOrder) {
   let hook = `${channel}ChatDataAvailable`;
   // backward compability
   if (channel === 'all') hook = 'publicChatDataAvailable';
-  window.runHooks(hook, { raw: data, result: data.result, processed: _channelsData[channel].data });
+  IITC.hooks.fire(hook, { raw: data, result: data.result, processed: _channelsData[channel].data });
 
   // generic hook
-  window.runHooks('commDataAvailable', { channel: channel, raw: data, result: data.result, processed: _channelsData[channel].data });
+  IITC.hooks.fire('commDataAvailable', { channel: channel, raw: data, result: data.result, processed: _channelsData[channel].data });
 
   IITC.comm.renderChannel(channel, oldMsgsWereAdded);
 }
@@ -22510,17 +22511,19 @@ window.updateGameScore = function (data) {
 // *** module: hooks.js ***
 (function () {
 var log = ulog('hooks');
-/* global log -- eslint */
+/* global IITC, log -- eslint */
 
 /**
- * @file Plugin hooks for IITC. This file defines the infrastructure for managing and executing hooks,
+ * Plugin hooks for IITC. This file defines the infrastructure for managing and executing hooks,
  * which are used to trigger custom plugin actions at specific points in the application lifecycle.
  * Plugins may listen to any number of events by specifying the name of the event and providing a function
  * to execute when an event occurs. Callbacks receive additional data created by the event as their first parameter.
- * The value is always an Object that contains more details.
+ * Usually it is an Object with more details
  *
  * For example, this line will listen for portals to be added and print the data generated by the event to the console:
- * `window.addHook('portalAdded', function(data) { log.log(data) });`
+ * `IITC.hooks.on('portalAdded', function(data) { log.log(data) });`
+ *
+ * The legacy names `window.addHook`, `window.removeHook` and `window.runHooks` remain as aliases
  *
  * Boot hook: booting is handled differently because IITC may not yet be available.
  * Have a look at the plugins in plugins/. All code before `// PLUGIN START` and after `// PLUGIN END` is required
@@ -22575,90 +22578,97 @@ var log = ulog('hooks');
  *                             the id of the page it extends as `pageId`, registered or not. Declarations made
  *                             before a handler was added are not announced again
  *
- * @module hooks
+ * @memberof IITC
+ * @namespace hooks
  */
 
 window._hooks = {};
 window.VALID_HOOKS = []; // stub for compatibility
 
-var isRunning = 0;
-
 /**
  * Executes all callbacks associated with a given hook event.
  *
- * @function runHooks
+ * @memberof IITC.hooks
  * @param {string} event - The name of the hook event.
- * @param {Object} [data] - Additional data to pass to each callback.
+ * @param {*} [data] - Additional data to pass to each callback.
  * @returns {boolean} Returns `false` if the execution of the callbacks was interrupted, otherwise `true`.
  */
-window.runHooks = function (event, data) {
-  if (!window._hooks[event]) {
+const fire = (event, data) => {
+  const listeners = window._hooks[event];
+  if (!listeners) {
     return true;
   }
-  var interrupted = false;
-  isRunning++;
-  $.each(window._hooks[event], function (ind, callback) {
+  let interrupted = false;
+  // on and off put a new array in place of this one, so the run goes over the handlers it started with
+  for (const callback of listeners) {
+    // a handler removed by an earlier one in this run is skipped
+    const current = window._hooks[event];
+    if (current !== listeners && !current?.includes(callback)) continue;
     try {
       if (callback(data) === false) {
         interrupted = true;
-        return false; // break from $.each
+        break;
       }
     } catch (e) {
-      log.error('error running hook ' + event, '\n' + e, '\ncallback: ', callback, '\ndata: ', data);
+      log.error(`error running hook ${event}`, `\n${e}`, '\ncallback: ', callback, '\ndata: ', data);
     }
-  });
-  isRunning--;
+  }
   return !interrupted;
 };
 
-window.pluginCreateHook = function () {}; // stub for compatibility
+window.pluginCreateHook = () => {}; // stub for compatibility
 
 /**
  * Registers a callback function for a specified hook event.
+ * A callback already registered for the event is not added again
  *
- * @function addHook
+ * @memberof IITC.hooks
  * @param {string} event - The name of the hook event.
  * @param {Function} callback - The callback function to be executed when the event is triggered.
  */
-window.addHook = function (event, callback) {
+const on = (event, callback) => {
   if (typeof callback !== 'function') {
     throw new Error('Callback must be a function.');
   }
 
-  if (!window._hooks[event]) {
-    window._hooks[event] = [callback];
-  } else {
-    window._hooks[event].push(callback);
-  }
+  const listeners = window._hooks[event] ?? [];
+  if (!listeners.includes(callback)) window._hooks[event] = [...listeners, callback];
 };
 
 /**
  * Removes a previously registered callback function for a specified hook event.
  * Callback must the SAME function to be unregistered.
  *
- * @function removeHook
+ * @memberof IITC.hooks
  * @param {string} event - The name of the hook event.
  * @param {Function} callback - The callback function to be removed.
  */
-window.removeHook = function (event, callback) {
+const off = (event, callback) => {
   if (typeof callback !== 'function') {
     throw new Error('Callback must be a function.');
   }
 
-  var listeners = window._hooks[event];
+  const listeners = window._hooks[event];
   if (listeners) {
-    var index = listeners.indexOf(callback);
-    if (index === -1) {
+    if (!listeners.includes(callback)) {
       log.warn("Callback wasn't registered for this event.");
     } else {
-      if (isRunning) {
-        listeners[index] = $.noop;
-        window._hooks[event] = listeners = listeners.slice();
-      }
-      listeners.splice(index, 1);
+      window._hooks[event] = listeners.filter((listener) => listener !== callback);
     }
   }
 };
+
+IITC.hooks = {
+  on,
+  off,
+  fire,
+};
+
+IITC.registerLegacyAliases(IITC.hooks, {
+  addHook: 'on',
+  removeHook: 'off',
+  runHooks: 'fire',
+});
 
 
 })();
@@ -22853,7 +22863,7 @@ window.addResumeFunction = function (f) {
 var log = ulog('layerchooser');
 'use strict';
 
-/* global L, log -- eslint */
+/* global IITC, L, log -- eslint */
 
 /**
  * Represents a control for selecting layers on the map. It extends the Leaflet's L.Control.Layers class.
@@ -23207,7 +23217,7 @@ var LayerChooser = L.Control.Layers.extend({
       return;
     }
     var isDark = active.isDark !== false; // default to dark
-    window.runHooks('baseLayerChanged', { name: active.name, layer: active.layer, isDark: isDark });
+    IITC.hooks.fire('baseLayerChanged', { name: active.name, layer: active.layer, isDark: isDark });
   },
 
   /**
@@ -24554,7 +24564,7 @@ IITC.map.Renderer.prototype.deletePortalEntity = function (guid) {
     window.ornaments.removePortal(p);
     this.removePortalFromMapLayer(p);
     delete window.portals[guid];
-    window.runHooks('portalRemoved', { portal: p, data: p.options.data });
+    IITC.hooks.fire('portalRemoved', { portal: p, data: p.options.data });
   }
 };
 
@@ -24570,7 +24580,7 @@ IITC.map.Renderer.prototype.deleteLinkEntity = function (guid) {
     const l = window.links[guid];
     l.remove();
     delete window.links[guid];
-    window.runHooks('linkRemoved', { link: l, data: l.options.data });
+    IITC.hooks.fire('linkRemoved', { link: l, data: l.options.data });
   }
 };
 
@@ -24586,7 +24596,7 @@ IITC.map.Renderer.prototype.deleteFieldEntity = function (guid) {
     const f = window.fields[guid];
     f.remove();
     delete window.fields[guid];
-    window.runHooks('fieldRemoved', { field: f, data: f.options.data });
+    IITC.hooks.fire('fieldRemoved', { field: f, data: f.options.data });
   }
 };
 
@@ -24725,7 +24735,7 @@ IITC.map.Renderer.prototype.createPortalEntity = function (ent, details) {
       }
     }
 
-    window.runHooks('portalAdded', { portal: marker, previousData: previousData });
+    IITC.hooks.fire('portalAdded', { portal: marker, previousData: previousData });
   } else {
     marker = IITC.portal.marker.create(latlng, data);
 
@@ -24740,7 +24750,7 @@ IITC.map.Renderer.prototype.createPortalEntity = function (ent, details) {
       }
     }
 
-    window.runHooks('portalAdded', { portal: marker });
+    IITC.hooks.fire('portalAdded', { portal: marker });
 
     window.portals[data.guid] = marker;
   }
@@ -24813,7 +24823,7 @@ IITC.map.Renderer.prototype.createFieldEntity = function (ent) {
     data: data,
   });
 
-  window.runHooks('fieldAdded', { field: poly });
+  IITC.hooks.fire('fieldAdded', { field: poly });
 
   window.fields[ent[0]] = poly;
 
@@ -24880,7 +24890,7 @@ IITC.map.Renderer.prototype.createLinkEntity = function (ent) {
     data: data,
   });
 
-  window.runHooks('linkAdded', { link: poly });
+  IITC.hooks.fire('linkAdded', { link: poly });
 
   window.links[ent[0]] = poly;
 
@@ -25250,11 +25260,11 @@ IITC.map.Request.prototype.refresh = function () {
   // store the parameters used for fetching the data. used to prevent unneeded refreshes after move/zoom
   this.fetchedDataParams = { bounds: dataBounds, mapZoom: mapZoom, dataZoom: dataZoom };
 
-  window.runHooks('mapDataRefreshStart', { bounds: bounds, mapZoom: mapZoom, dataZoom: dataZoom, minPortalLevel: tileParams.level, tileBounds: dataBounds });
+  IITC.hooks.fire('mapDataRefreshStart', { bounds: bounds, mapZoom: mapZoom, dataZoom: dataZoom, minPortalLevel: tileParams.level, tileBounds: dataBounds });
 
   this.renderer.startRenderPass(dataBounds);
 
-  window.runHooks('mapDataEntityInject', { callback: this.renderer.processGameEntities.bind(this.renderer) });
+  IITC.hooks.fire('mapDataEntityInject', { callback: this.renderer.processGameEntities.bind(this.renderer) });
 
   log.debug(
     `requesting data tiles at zoom ${dataZoom} (L${tileParams.level}+ portals, ${tileParams.tilesPerEdge} tiles per global edge), map zoom is ${mapZoom}`
@@ -25326,7 +25336,7 @@ IITC.map.Request.prototype.refresh = function () {
 
   // technically a request hasn't actually finished - however, displayed portal data has been refreshed
   // so as far as plugins are concerned, it should be treated as a finished request
-  window.runHooks('requestFinished', { success: true });
+  IITC.hooks.fire('requestFinished', { success: true });
 
   log.debug('done request preparation (cleared out-of-bounds and invalid for zoom, and rendered cached data)');
 
@@ -25547,14 +25557,14 @@ IITC.map.Request.prototype.handleResponse = function (data, tiles, success) {
         this.debugTiles.setState(id, 'retrying');
       }
 
-      window.runHooks('requestFinished', { success: false });
+      IITC.hooks.fire('requestFinished', { success: false });
     } else {
       for (const id of tiles) {
         errorTiles.push(id);
         this.debugTiles.setState(id, 'request-fail');
       }
 
-      window.runHooks('requestFinished', { success: false });
+      IITC.hooks.fire('requestFinished', { success: false });
     }
     unaccountedTiles = [];
   } else {
@@ -25594,7 +25604,7 @@ IITC.map.Request.prototype.handleResponse = function (data, tiles, success) {
       }
     }
 
-    window.runHooks('requestFinished', { success: true });
+    IITC.hooks.fire('requestFinished', { success: true });
   }
 
   // set the queue delay based on any errors or timeouts
@@ -25782,7 +25792,7 @@ IITC.map.Request.prototype.processRenderQueue = function () {
 
     log.debug(`finished requesting data! (took ${duration} seconds to complete)`);
 
-    window.runHooks('mapDataRefreshEnd', {});
+    IITC.hooks.fire('mapDataRefreshEnd', {});
 
     const longStatus =
       `Tiles: ${this.cachedTileCount} cached, ` +
@@ -26316,7 +26326,7 @@ const writeStored = (storageKey, stored) => {
 
 // runs the optionChanged hook, then the block's onChange
 const notifyChange = (key, value, oldValue, source) => {
-  window.runHooks('optionChanged', { key, value, oldValue, source });
+  IITC.hooks.fire('optionChanged', { key, value, oldValue, source });
   const onChange = definitions[key]?.onChange;
   if (!onChange) return;
   try {
@@ -26469,7 +26479,7 @@ const register = (pageId, page) => {
   const keys = declare(pageId, undefined, namespace, page.blocks);
 
   // last, so optionsPageRegistered handlers (sync) see the page settled
-  window.runHooks('optionsPageRegistered', { pageId, keys });
+  IITC.hooks.fire('optionsPageRegistered', { pageId, keys });
   return true;
 };
 
@@ -26539,7 +26549,7 @@ const extend = (pageId, extensionId, section) => {
   extensions[pageId][extensionId] = { ...section, title: String(section.title ?? extensionId), namespace };
   const keys = declare(pageId, extensionId, namespace, section.blocks);
 
-  window.runHooks('optionsPageRegistered', { pageId, extensionId, keys });
+  IITC.hooks.fire('optionsPageRegistered', { pageId, extensionId, keys });
   return true;
 };
 
@@ -27814,13 +27824,13 @@ const onPageRegistered = ({ keys }) => {
 IITC.options._sync = { TIMES_KEY, records, reconcile, onOptionChanged, onPageRegistered, loadTimes, setTime, syncPlugin };
 
 // handlers return nothing: a false would stop the remaining hook handlers
-window.addHook('optionChanged', onOptionChanged);
-window.addHook('optionsPageRegistered', onPageRegistered);
-window.addHook('iitcLoaded', () => {
+IITC.hooks.on('optionChanged', onOptionChanged);
+IITC.hooks.on('optionsPageRegistered', onPageRegistered);
+IITC.hooks.on('iitcLoaded', () => {
   syncPlugin.start();
 });
 // the Sync plugin loaded after IITC
-window.addHook('pluginSyncReady', () => {
+IITC.hooks.on('pluginSyncReady', () => {
   syncPlugin.start();
 });
 
@@ -28334,12 +28344,12 @@ const updateEntry = () => {
 Object.assign(IITC.options, { open, refresh, _pageIds: pageIds, _setupWindow: updateEntry, _view: view });
 
 // handlers return nothing: a false would stop the remaining hook handlers
-window.addHook('optionChanged', (event) => {
+IITC.hooks.on('optionChanged', (event) => {
   onOptionChanged(event);
   if (event.key === 'iitc.toolboxShortcuts') Object.keys(IITC.options._pages).forEach(updateShortcut);
   if (event.key === 'iitc.optionsPane') updateEntry();
 });
-window.addHook('paneChanged', (pane) => {
+IITC.hooks.on('paneChanged', (pane) => {
   if (pane === PANE_ID) {
     const request = paneRequest;
     paneRequest = undefined;
@@ -28350,7 +28360,7 @@ window.addHook('paneChanged', (pane) => {
     closePane();
   }
 });
-window.addHook('optionsPageRegistered', (event) => {
+IITC.hooks.on('optionsPageRegistered', (event) => {
   onPageRegistered(event);
   updateShortcut(event.pageId);
 });
@@ -28901,7 +28911,7 @@ window.show = function (id) {
 
   if (changed) {
     window.hideall();
-    window.runHooks('paneChanged', id);
+    IITC.hooks.fire('paneChanged', id);
   }
 
   window._applyPane(id);
@@ -29915,9 +29925,7 @@ const selectByLatLng = function (lat, lng) {
  * @param {L.LatLng} latLng - the location of the portal
  */
 const selectWhenLoadedByLatLng = (latLng) => {
-  if (urlPortalLL === undefined) {
-    window.addHook('portalAdded', testPortalLatLng);
-  }
+  IITC.hooks.on('portalAdded', testPortalLatLng);
 
   urlPortalLL = latLng;
   window.urlPortalLL = latLng; // @deprecated
@@ -29932,7 +29940,7 @@ const testPortalLatLng = (data) => {
     window.urlPortalLL = undefined; // @deprecated
   }
 
-  if (!urlPortalLL) window.removeHook('portalAdded', testPortalLatLng);
+  if (!urlPortalLL) IITC.hooks.off('portalAdded', testPortalLatLng);
 };
 
 /**
@@ -29942,9 +29950,7 @@ const testPortalLatLng = (data) => {
  * @param {string} guid - the guid of the portal
  */
 const selectWhenLoadedByGuid = (guid) => {
-  if (urlPortal === undefined) {
-    window.addHook('portalAdded', testPortalGuid);
-  }
+  IITC.hooks.on('portalAdded', testPortalGuid);
 
   urlPortal = guid;
   window.urlPortal = guid; // @deprecated
@@ -29959,7 +29965,7 @@ const testPortalGuid = (data) => {
     window.urlPortal = undefined; // @deprecated
   }
 
-  if (!urlPortal) window.removeHook('portalAdded', testPortalGuid);
+  if (!urlPortal) IITC.hooks.off('portalAdded', testPortalGuid);
 };
 
 IITC.portal = {
@@ -30111,7 +30117,7 @@ const handleResponseSuccess = function (deferred, guid, data, prefetch) {
   const portal = IITC.map.request.renderer.createPortalEntity(ent, 'detailed');
 
   deferred.resolve(portal.options.data);
-  window.runHooks('portalDetailLoaded', { guid: guid, success: true, details: portal.options.data, ent: ent, portal: portal });
+  IITC.hooks.fire('portalDetailLoaded', { guid: guid, success: true, details: portal.options.data, ent: ent, portal: portal });
 
   // prefetch portal image
   if (prefetch && portal.options.data.image) {
@@ -30125,7 +30131,7 @@ const handleResponseFailure = function (deferred, guid, data) {
     doRequest(deferred, guid);
   } else {
     deferred.reject();
-    window.runHooks('portalDetailLoaded', { guid: guid, success: false });
+    IITC.hooks.fire('portalDetailLoaded', { guid: guid, success: false });
   }
 };
 
@@ -30514,7 +30520,7 @@ const renderToSidebar = function (portal) {
     // compatibility
     const data = IITC.portal.getSummaryData(details);
 
-    window.runHooks('portalDetailsUpdated', { guid: guid, portal: portal, portalDetails: details, portalData: data });
+    IITC.hooks.fire('portalDetailsUpdated', { guid: guid, portal: portal, portalDetails: details, portalData: data });
 
     IITC.portal.display.setIndicators(portal);
   }
@@ -30679,7 +30685,7 @@ const select = function (guid, event) {
 
   IITC.portal.display.setIndicators(newPortal);
 
-  window.runHooks('portalSelected', {
+  IITC.hooks.fire('portalSelected', {
     selectedPortalGuid: guid,
     unselectedPortalGuid: oldPortalGuid,
     event: event,
@@ -32747,7 +32753,7 @@ window.RegionScoreboardSetup = (function () {
   return function setup() {
     if (window.useAppPanes()) {
       window.app.addPane('regionScoreboard', 'Region scores', 'leaderboard');
-      window.addHook('paneChanged', function (pane) {
+      IITC.hooks.on('paneChanged', function (pane) {
         if (pane === 'regionScoreboard') {
           showDialog();
         } else if (mainDialog) {
@@ -33110,11 +33116,11 @@ var log = ulog('search');
  * Provides functionality for the search system within the application.
  *
  * You can implement your own result provider by listening to the search hook:
- * ```window.addHook('search', function(query) {});```.
+ * ```IITC.hooks.on('search', function(query) {});```.
  *
  * @example
  * // Adding a search result
- * window.addHook('search', function(query) {
+ * IITC.hooks.on('search', function(query) {
  *   query.addResult({
  *     title: 'My Result',
  *     position: new L.LatLng(0, 0)
@@ -33265,7 +33271,7 @@ var log = ulog('search_hooks');
  * @param {Object} query - The search query object.
  * @fires hook#search
  */
-window.addHook('search', (query) => {
+IITC.hooks.on('search', (query) => {
   const term = query.term.toLowerCase();
 
   for (const [guid, portal] of Object.entries(window.portals)) {
@@ -33285,7 +33291,7 @@ window.addHook('search', (query) => {
  * @param {Object} query - The search query object.
  * @fires hook#search
  */
-window.addHook('search', (query) => {
+IITC.hooks.on('search', (query) => {
   const added = new Set();
 
   // Regular expression for decimal coordinates
@@ -33347,7 +33353,7 @@ window.addHook('search', (query) => {
  * @param {Object} query - The search query object.
  * @fires hook#search
  */
-window.addHook('search', async (query) => {
+IITC.hooks.on('search', async (query) => {
   if (!query.confirmed) return;
 
   const mapBounds = window.map.getBounds();
@@ -33427,7 +33433,7 @@ window.addHook('search', async (query) => {
  * @param {Object} query - The search query object.
  * @fires hook#search
  */
-window.addHook('search', async (query) => {
+IITC.hooks.on('search', async (query) => {
   const guidRegex = /[0-9a-f]{32}\.[0-9a-f]{2}/;
   const match = query.term.match(guidRegex);
 
@@ -33512,7 +33518,7 @@ class Query {
     this.results = [];
     this.resultsView = new IITC.search.QueryResultsView(term, confirmed);
 
-    window.runHooks('search', this);
+    IITC.hooks.fire('search', this);
   }
 
   /**
@@ -34188,8 +34194,8 @@ window.setupSidebar = function () {
   setupAddons();
   $('#sidebar').show();
   // setup portal detail display update
-  window.addHook('portalAdded', sidebarOnPortalAdded);
-  window.addHook('portalDetailLoaded', sidebarOnPortalDetailLoaded);
+  IITC.hooks.on('portalAdded', sidebarOnPortalAdded);
+  IITC.hooks.on('portalDetailLoaded', sidebarOnPortalDetailLoaded);
 };
 
 /**
@@ -34637,12 +34643,12 @@ IITC.statusbar.init = function () {
   }
 
   // Set up portal selection hook - initial update with basic data
-  window.addHook('portalSelected', (data) => {
+  IITC.hooks.on('portalSelected', (data) => {
     IITC.statusbar.portal.update(data);
   });
 
   // Add hook for portal detail loaded - update with full details when available
-  window.addHook('portalDetailLoaded', (data) => {
+  IITC.hooks.on('portalDetailLoaded', (data) => {
     if (data.success && data.guid === window.selectedPortal) {
       IITC.statusbar.portal.update({ selectedPortalGuid: data.guid });
     }

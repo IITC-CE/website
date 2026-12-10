@@ -2,7 +2,7 @@
 // @author         morph
 // @name           IITC plugin: Wayfarer portal submission range
 // @category       Layer
-// @version        0.2.0.20261210.083934
+// @version        0.2.0.20261210.085813
 // @description    Add a 20m range around portals and drawn markers, to aid Wayfarer portals submissions
 // @id             wayfarer-range
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,12 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'wayfarer-range';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
-/* global L -- eslint */
+/* global IITC, L -- eslint */
 
 var changelog = [
   {
@@ -154,7 +154,7 @@ var setup = function () {
   // --- Event Hooks ---
 
   // Hook for when portals are added to the map
-  window.addHook('portalAdded', window.plugin.wayfarerrange.portalAdded);
+  IITC.hooks.on('portalAdded', window.plugin.wayfarerrange.portalAdded);
 
   // Hook for zoom level changes to show/hide the layer
   window.map.on('zoomend', window.plugin.wayfarerrange.showOrHide);
@@ -189,7 +189,7 @@ var setup = function () {
       }
     };
 
-    window.addHook('pluginDrawTools', function (e) {
+    IITC.hooks.on('pluginDrawTools', function (e) {
       switch (e.event) {
         case 'layerCreated':
           // A new marker was drawn, add a circle just for it.

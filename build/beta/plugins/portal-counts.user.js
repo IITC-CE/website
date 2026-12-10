@@ -2,7 +2,7 @@
 // @author         yenky
 // @name           IITC plugin: Portal count
 // @category       Info
-// @version        0.2.7.20261210.083934
+// @version        0.2.7.20261210.085813
 // @description    Display a list of all localized portals by level and faction.
 // @id             portal-counts
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'portal-counts';
 //END PLUGIN AUTHORS NOTE
 
@@ -400,7 +400,7 @@ window.plugin.portalcounts.onPaneChanged = function (pane) {
 var setup = function () {
   if (window.useAppPanes()) {
     window.app.addPane('plugin-portalcounts', 'Portal counts', 'data_usage');
-    window.addHook('paneChanged', window.plugin.portalcounts.onPaneChanged);
+    IITC.hooks.on('paneChanged', window.plugin.portalcounts.onPaneChanged);
   } else {
     IITC.toolbox.addButton({
       label: 'Portal counts',

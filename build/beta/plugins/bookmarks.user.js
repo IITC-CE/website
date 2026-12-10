@@ -2,7 +2,7 @@
 // @author         ZasoGD
 // @name           IITC plugin: Bookmarks for maps and portals
 // @category       Controls
-// @version        0.5.0.20261210.083934
+// @version        0.5.0.20261210.085813
 // @description    Save your favorite Maps and Portals and move the intel map with a click. Works with sync. Supports Multi-Project-Extension
 // @id             bookmarks
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'bookmarks';
 //END PLUGIN AUTHORS NOTE
 
@@ -310,7 +310,7 @@ window.plugin.bookmarks.openFolder = function (elem) {
 
   window.plugin.bookmarks.currentProject[typeList][ID]['state'] = newFlag;
   window.plugin.bookmarks.saveStorage();
-  window.runHooks('pluginBkmrksEdit', { target: 'folder', action: newFlag ? 'open' : 'close', id: ID });
+  IITC.hooks.fire('pluginBkmrksEdit', { target: 'folder', action: newFlag ? 'open' : 'close', id: ID });
 };
 
 // Load the HTML bookmarks
@@ -473,7 +473,7 @@ window.plugin.bookmarks.switchStarPortal = function (guid) {
     window.plugin.bookmarks.saveStorage();
     window.plugin.bookmarks.updateStarPortal();
 
-    window.runHooks('pluginBkmrksEdit', { target: 'portal', action: 'remove', folder: bkmrkData['id_folder'], id: bkmrkData['id_bookmark'], guid: guid });
+    IITC.hooks.fire('pluginBkmrksEdit', { target: 'portal', action: 'remove', folder: bkmrkData['id_folder'], id: bkmrkData['id_bookmark'], guid: guid });
     console.log('BOOKMARKS: removed portal (' + bkmrkData['id_bookmark'] + ' situated in ' + bkmrkData['id_folder'] + ' folder)');
   }
   // If portal isn't saved in bookmarks: Add this bookmark
@@ -508,7 +508,7 @@ window.plugin.bookmarks.addPortalBookmarkByMarker = function (marker, doPostProc
   if (doPostProcess) {
     window.plugin.bookmarks.saveStorage();
     window.plugin.bookmarks.refreshBkmrks();
-    window.runHooks('pluginBkmrksEdit', {
+    IITC.hooks.fire('pluginBkmrksEdit', {
       target: 'portal',
       action: 'add',
       id: ID,
@@ -558,7 +558,7 @@ window.plugin.bookmarks.addPortalBookmark = function (guid, latlng, label) {
 
   window.plugin.bookmarks.saveStorage();
   window.plugin.bookmarks.refreshBkmrks();
-  window.runHooks('pluginBkmrksEdit', { target: 'portal', action: 'add', id: ID, guid: guid });
+  IITC.hooks.fire('pluginBkmrksEdit', { target: 'portal', action: 'add', id: ID, guid: guid });
   console.log('BOOKMARKS: added portal ' + ID);
 };
 
@@ -593,7 +593,7 @@ window.plugin.bookmarks.addElement = function (elem, type) {
   }
   window.plugin.bookmarks.saveStorage();
   window.plugin.bookmarks.refreshBkmrks();
-  window.runHooks('pluginBkmrksEdit', { target: type, action: 'add', id: ID });
+  IITC.hooks.fire('pluginBkmrksEdit', { target: type, action: 'add', id: ID });
   console.log('BOOKMARKS: added ' + type + ' ' + ID);
 };
 
@@ -612,11 +612,11 @@ window.plugin.bookmarks.removeElement = function (elem, type) {
       window.plugin.bookmarks.updateStarPortal();
       window.plugin.bookmarks.saveStorage();
 
-      window.runHooks('pluginBkmrksEdit', { target: 'portal', action: 'remove', folder: IDfold, id: ID, guid: guid });
+      IITC.hooks.fire('pluginBkmrksEdit', { target: 'portal', action: 'remove', folder: IDfold, id: ID, guid: guid });
       console.log('BOOKMARKS: removed portal (' + ID + ' situated in ' + IDfold + ' folder)');
     } else {
       window.plugin.bookmarks.saveStorage();
-      window.runHooks('pluginBkmrksEdit', { target: 'map', action: 'remove', id: ID });
+      IITC.hooks.fire('pluginBkmrksEdit', { target: 'map', action: 'remove', id: ID });
       console.log('BOOKMARKS: removed map ' + ID);
     }
   } else if (type === 'folder') {
@@ -627,7 +627,7 @@ window.plugin.bookmarks.removeElement = function (elem, type) {
     $(elem).parent().parent('li').remove();
     window.plugin.bookmarks.saveStorage();
     window.plugin.bookmarks.updateStarPortal();
-    window.runHooks('pluginBkmrksEdit', { target: 'folder', action: 'remove', id: ID });
+    IITC.hooks.fire('pluginBkmrksEdit', { target: 'folder', action: 'remove', id: ID });
     console.log('BOOKMARKS: removed folder ' + ID);
   }
 };
@@ -674,7 +674,7 @@ window.plugin.bookmarks.mobileSort = function (elem) {
 
   window.plugin.bookmarks.saveStorage();
   window.plugin.bookmarks.refreshBkmrks();
-  window.runHooks('pluginBkmrksEdit', { target: 'bookmarks', action: 'sort' });
+  IITC.hooks.fire('pluginBkmrksEdit', { target: 'bookmarks', action: 'sort' });
   window.plugin.bookmarks.mobileSortIDf = newFold;
   console.log(`Move Bookmarks ${type} ID:${idBkmrk} from folder ID:${oldFold} to folder ID:${newFold}`);
 };
@@ -741,7 +741,7 @@ window.plugin.bookmarks.sortFolder = function (typeList) {
   window.plugin.bookmarks.currentProject[keyType] = newArr;
   window.plugin.bookmarks.saveStorage();
 
-  window.runHooks('pluginBkmrksEdit', { target: 'folder', action: 'sort' });
+  IITC.hooks.fire('pluginBkmrksEdit', { target: 'folder', action: 'sort' });
   console.log('BOOKMARKS: sorted folder');
 };
 
@@ -773,7 +773,7 @@ window.plugin.bookmarks.sortBookmark = function (typeList) {
   });
   window.plugin.bookmarks.currentProject[keyType] = newArr;
   window.plugin.bookmarks.saveStorage();
-  window.runHooks('pluginBkmrksEdit', { target: 'bookmarks', action: 'sort' });
+  IITC.hooks.fire('pluginBkmrksEdit', { target: 'bookmarks', action: 'sort' });
   console.log('BOOKMARKS: sorted bookmark (portal/map)');
 };
 
@@ -858,7 +858,7 @@ window.plugin.bookmarks.importData = (text) => {
   if (!isList(data) || !isList(data.maps) || !isList(data.portals)) throw new Error('These are not bookmarks');
   localStorage.setItem(window.plugin.bookmarks.KEY_STORAGE, text);
   window.plugin.bookmarks.refreshBkmrks();
-  window.runHooks('pluginBkmrksEdit', { target: 'all', action: 'import' });
+  IITC.hooks.fire('pluginBkmrksEdit', { target: 'all', action: 'import' });
   console.log('BOOKMARKS: reset and imported bookmarks');
   return 'Imported bookmarks';
 };
@@ -880,7 +880,7 @@ window.plugin.bookmarks.optReset = function () {
     window.plugin.bookmarks.createStorage();
     window.plugin.bookmarks.loadStorage();
     window.plugin.bookmarks.refreshBkmrks();
-    window.runHooks('pluginBkmrksEdit', { target: 'all', action: 'reset' });
+    IITC.hooks.fire('pluginBkmrksEdit', { target: 'all', action: 'reset' });
     console.log('BOOKMARKS: reset all bookmarks');
     return 'Deleted all bookmarks';
   }
@@ -967,7 +967,7 @@ window.plugin.bookmarks.renameFolder = async (type, idFold) => {
   folder.label = window.plugin.bookmarks.escapeHtml(name);
   window.plugin.bookmarks.saveStorage();
   window.plugin.bookmarks.refreshBkmrks();
-  window.runHooks('pluginBkmrksEdit', { target: 'all', action: 'import' });
+  IITC.hooks.fire('pluginBkmrksEdit', { target: 'all', action: 'import' });
 
   console.log('BOOKMARKS: renamed bookmarks folder');
   return 'Renamed';
@@ -1294,13 +1294,13 @@ window.plugin.bookmarks.reconcileAfterMpeChange = (data) => {
 window.plugin.bookmarks.registerFieldForSyncing = () => {
   // sync may not be loaded yet, and fires this hook once it is
   if (!window.plugin.sync) {
-    window.addHook('pluginSyncReady', window.plugin.bookmarks.registerFieldForSyncing);
+    IITC.hooks.on('pluginSyncReady', window.plugin.bookmarks.registerFieldForSyncing);
     return;
   }
   window.plugin.bookmarks.seedSyncMap();
-  window.addHook('mpe', window.plugin.bookmarks.reconcileAfterMpeChange);
+  IITC.hooks.on('mpe', window.plugin.bookmarks.reconcileAfterMpeChange);
   // MPE can register its projects after the seeding above, leaving them out of the map
-  window.addHook('pluginMpeReady', window.plugin.bookmarks.seedSyncMap);
+  IITC.hooks.on('pluginMpeReady', window.plugin.bookmarks.seedSyncMap);
   window.plugin.sync.registerMapForSync(
     'bookmarks',
     window.plugin.bookmarks.SYNC_FIELD,
@@ -1370,7 +1370,7 @@ window.plugin.bookmarks.syncCallback = (pluginName, fieldName, e, fullUpdated) =
 
   window.plugin.bookmarks.refreshBkmrks();
   window.plugin.bookmarks.resetAllStars();
-  window.runHooks('pluginBkmrksSyncEnd', { target: 'all', action: 'sync' });
+  IITC.hooks.fire('pluginBkmrksSyncEnd', { target: 'all', action: 'sync' });
   console.log('BOOKMARKS: rebuilt from remote sync');
 };
 
@@ -1509,8 +1509,8 @@ window.plugin.bookmarks.setupPortalsList = function () {
     }
   }
 
-  window.addHook('pluginBkmrksEdit', onBookmarkChanged);
-  window.addHook('pluginBkmrksSyncEnd', onBookmarkChanged);
+  IITC.hooks.on('pluginBkmrksEdit', onBookmarkChanged);
+  IITC.hooks.on('pluginBkmrksSyncEnd', onBookmarkChanged);
 
   window.plugin.portalslist.fields.unshift({
     // insert at first column
@@ -1588,7 +1588,7 @@ window.plugin.bookmarks.setupContent = function () {
 window.plugin.bookmarks.initMPE = function () {
   // MPE may not be loaded yet, and fires this hook once it is
   if (!window.plugin.mpe) {
-    window.addHook('pluginMpeReady', window.plugin.bookmarks.initMPE);
+    IITC.hooks.on('pluginMpeReady', window.plugin.bookmarks.initMPE);
     return;
   }
 
@@ -1660,7 +1660,7 @@ var setup = function () {
     $('#bookmarksBox').css('display', 'none');
 
     if (window.useAppPanes()) window.app.addPane('plugin-bookmarks', 'Bookmarks', 'bookmark');
-    window.addHook('paneChanged', window.plugin.bookmarks.onPaneChanged);
+    IITC.hooks.on('paneChanged', window.plugin.bookmarks.onPaneChanged);
   }
   IITC.toolbox.addButton({
     label: 'Auto draw',
@@ -1685,28 +1685,28 @@ var setup = function () {
     $('#bookmarksBox h5.bkmrk_portals').trigger('click');
   }
 
-  window.addHook('portalSelected', window.plugin.bookmarks.onPortalSelected);
-  window.addHook('portalDetailsUpdated', window.plugin.bookmarks.onPortalSelected);
-  window.addHook('search', window.plugin.bookmarks.onSearch);
+  IITC.hooks.on('portalSelected', window.plugin.bookmarks.onPortalSelected);
+  IITC.hooks.on('portalDetailsUpdated', window.plugin.bookmarks.onPortalSelected);
+  IITC.hooks.on('search', window.plugin.bookmarks.onSearch);
 
   // MPE has to know the projects before syncing seeds them
   window.plugin.bookmarks.initMPE();
 
   // Sync
-  window.addHook('pluginBkmrksEdit', window.plugin.bookmarks.syncBkmrks);
+  IITC.hooks.on('pluginBkmrksEdit', window.plugin.bookmarks.syncBkmrks);
   window.plugin.bookmarks.registerFieldForSyncing();
 
   // Highlighter - bookmarked portals
-  window.addHook('pluginBkmrksEdit', window.plugin.bookmarks.highlightRefresh);
-  window.addHook('pluginBkmrksSyncEnd', window.plugin.bookmarks.highlightRefresh);
+  IITC.hooks.on('pluginBkmrksEdit', window.plugin.bookmarks.highlightRefresh);
+  IITC.hooks.on('pluginBkmrksSyncEnd', window.plugin.bookmarks.highlightRefresh);
   IITC.portal.highlighter.add('Bookmarked Portals', window.plugin.bookmarks.highlight);
 
   // Layer - Bookmarked portals
   window.plugin.bookmarks.starLayerGroup = new L.LayerGroup();
   window.layerChooser.addOverlay(window.plugin.bookmarks.starLayerGroup, 'Bookmarked Portals', { default: false });
   window.plugin.bookmarks.addAllStars();
-  window.addHook('pluginBkmrksEdit', window.plugin.bookmarks.editStar);
-  window.addHook('pluginBkmrksSyncEnd', window.plugin.bookmarks.resetAllStars);
+  IITC.hooks.on('pluginBkmrksEdit', window.plugin.bookmarks.editStar);
+  IITC.hooks.on('pluginBkmrksSyncEnd', window.plugin.bookmarks.resetAllStars);
 
   if (window.plugin.portalslist) {
     window.plugin.bookmarks.setupPortalsList();

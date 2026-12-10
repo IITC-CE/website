@@ -2,7 +2,7 @@
 // @author         jonatkins
 // @name           IITC plugin: Distance to portal
 // @category       Portal Info
-// @version        0.2.4.20261210.083934
+// @version        0.2.4.20261210.085813
 // @description    Allows your current location to be set manually, then shows the distance to the selected portal. Useful when managing portal keys.
 // @id             distance-to-portal
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'distance-to-portal';
 //END PLUGIN AUTHORS NOTE
 
@@ -242,7 +242,7 @@ L.LatLng.prototype.bearingWordTo = function(other) {
 \
 ').appendTo('head');
 
-  window.addHook('portalDetailsUpdated', window.plugin.distanceToPortal.addDistance);
+  IITC.hooks.on('portalDetailsUpdated', window.plugin.distanceToPortal.addDistance);
 
   if (window.plugin.portalslist) {
     window.plugin.distanceToPortal.setupPortalsList();

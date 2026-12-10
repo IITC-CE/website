@@ -2,7 +2,7 @@
 // @author         xelio
 // @name           IITC plugin: Keys on map
 // @category       Layer
-// @version        0.3.5.20261210.083934
+// @version        0.3.5.20261210.085813
 // @description    Show the manually entered key counts from the 'keys' plugin on the map.
 // @id             keys-on-map
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,12 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'keys-on-map';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
-/* global L -- eslint */
+/* global IITC, L -- eslint */
 
 var changelog = [
   { version: '0.3.5', changes: ['Refactoring: update Leaflet API usage'] },
@@ -148,9 +148,9 @@ var setup = function () {
   window.plugin.keysOnMap.setupCSS();
   window.plugin.keysOnMap.setupLayer();
 
-  window.addHook('portalAdded', window.plugin.keysOnMap.portalAdded);
-  window.addHook('pluginKeysUpdateKey', window.plugin.keysOnMap.keyUpdate);
-  window.addHook('pluginKeysRefreshAll', window.plugin.keysOnMap.refreshAllKeys);
+  IITC.hooks.on('portalAdded', window.plugin.keysOnMap.portalAdded);
+  IITC.hooks.on('pluginKeysUpdateKey', window.plugin.keysOnMap.keyUpdate);
+  IITC.hooks.on('pluginKeysRefreshAll', window.plugin.keysOnMap.refreshAllKeys);
 };
 
 setup.info = plugin_info; //add the script info data to the function as a property

@@ -2,7 +2,7 @@
 // @author         breunigs
 // @name           IITC plugin: Draw tools
 // @category       Draw
-// @version        0.13.0.20261210.083934
+// @version        0.13.0.20261210.085813
 // @description    Allow drawing things onto the current map so you may plan your next move. Supports Multi-Project-Extension.
 // @id             draw-tools
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'draw-tools';
 //END PLUGIN AUTHORS NOTE
 
@@ -497,7 +497,7 @@ window.plugin.drawTools.import = function (data) {
     }
   });
 
-  window.runHooks('pluginDrawTools', { event: 'import' });
+  IITC.hooks.fire('pluginDrawTools', { event: 'import' });
 };
 
 // whether nothing is drawn
@@ -634,7 +634,7 @@ window.plugin.drawTools.promptImport = function (promptAction) {
       for (let i = 0; i < newLines.length; i++) {
         window.plugin.drawTools.drawnItems.addLayer(newLines[i]);
       }
-      window.runHooks('pluginDrawTools', { event: 'import' });
+      IITC.hooks.fire('pluginDrawTools', { event: 'import' });
 
       console.log('DRAWTOOLS: ' + (window.plugin.drawTools.merge.status ? '' : 'reset and ') + 'pasted drawn items from stock URL');
       message = `Imported ${newLines.length} lines from the link`;
@@ -725,7 +725,7 @@ window.plugin.drawTools.optReset = function () {
     window.plugin.drawTools.load();
     window.plugin.drawTools.save(); // reconcile itemMap and push deletions through sync
     console.log('DRAWTOOLS: reset all drawn items');
-    window.runHooks('pluginDrawTools', { event: 'clear' });
+    IITC.hooks.fire('pluginDrawTools', { event: 'clear' });
     return 'Deleted all drawn items';
   }
   return undefined;
@@ -817,7 +817,7 @@ window.plugin.drawTools.snapToPortals = function () {
     }
   });
   if (changedCount) {
-    window.runHooks('pluginDrawTools', {
+    IITC.hooks.fire('pluginDrawTools', {
       // or should we send 'layersEdited'? as that's effectively what's happened...
       event: 'layersSnappedToPortals',
     });
@@ -882,7 +882,7 @@ window.plugin.drawTools.boot = function () {
       else window.plugin.drawTools.clearAndDraw();
     }
 
-    window.runHooks('pluginDrawTools', { event: 'layerCreated', layer: layer });
+    IITC.hooks.fire('pluginDrawTools', { event: 'layerCreated', layer: layer });
   });
 
   window.map.on('draw:editstart', window.plugin.drawTools.onEditStart);
@@ -892,12 +892,12 @@ window.plugin.drawTools.boot = function () {
 
   window.map.on('draw:deleted', function () {
     window.plugin.drawTools.save();
-    window.runHooks('pluginDrawTools', { event: 'layersDeleted' });
+    IITC.hooks.fire('pluginDrawTools', { event: 'layersDeleted' });
   });
 
   window.map.on('draw:edited', function () {
     window.plugin.drawTools.save();
-    window.runHooks('pluginDrawTools', { event: 'layersEdited' });
+    IITC.hooks.fire('pluginDrawTools', { event: 'layersEdited' });
   });
 };
 
@@ -997,7 +997,7 @@ window.plugin.drawTools.edfStatusToggle = (fill) => {
 window.plugin.drawTools.initMPE = function () {
   // MPE may not be loaded yet, and fires this hook once it is
   if (!window.plugin.mpe) {
-    window.addHook('pluginMpeReady', window.plugin.drawTools.initMPE);
+    IITC.hooks.on('pluginMpeReady', window.plugin.drawTools.initMPE);
     return;
   }
 
@@ -1230,7 +1230,7 @@ window.plugin.drawTools.reseedAfterMpeReady = () => {
 window.plugin.drawTools.registerFieldForSyncing = () => {
   // sync may not be loaded yet, and fires this hook once it is
   if (!window.plugin.sync) {
-    window.addHook('pluginSyncReady', window.plugin.drawTools.registerFieldForSyncing);
+    IITC.hooks.on('pluginSyncReady', window.plugin.drawTools.registerFieldForSyncing);
     return;
   }
   // seeding rewrote storage, so the layers already on the map still carry no ids
@@ -1238,8 +1238,8 @@ window.plugin.drawTools.registerFieldForSyncing = () => {
     window.plugin.drawTools.drawnItems.clearLayers();
     window.plugin.drawTools.load();
   }
-  window.addHook('mpe', window.plugin.drawTools.reconcileAfterMpeChange);
-  window.addHook('pluginMpeReady', window.plugin.drawTools.reseedAfterMpeReady);
+  IITC.hooks.on('mpe', window.plugin.drawTools.reconcileAfterMpeChange);
+  IITC.hooks.on('pluginMpeReady', window.plugin.drawTools.reseedAfterMpeReady);
   window.plugin.sync.registerMapForSync('drawTools', 'itemMap', window.plugin.drawTools.remoteCallback, window.plugin.drawTools.syncInitialized);
 };
 

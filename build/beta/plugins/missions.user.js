@@ -2,7 +2,7 @@
 // @author         jonatkins
 // @name           IITC plugin: Missions
 // @category       Info
-// @version        0.4.0.20261210.083934
+// @version        0.4.0.20261210.085813
 // @description    View missions. Marking progress on waypoints/missions basis. Showing mission paths on the map.
 // @id             missions
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'missions';
 //END PLUGIN AUTHORS NOTE
 
@@ -470,7 +470,7 @@ window.plugin.missions = {
           return;
         }
 
-        window.runHooks('plugin-missions-on-portal-loaded', { missions: missions, portalguid: guid });
+        IITC.hooks.fire('plugin-missions-on-portal-loaded', { missions: missions, portalguid: guid });
 
         me.cacheByPortalGuid[guid] = {
           time: Date.now(),
@@ -510,7 +510,7 @@ window.plugin.missions = {
           return;
         }
 
-        window.runHooks('plugin-missions-loaded-mission', { mission: mission });
+        IITC.hooks.fire('plugin-missions-loaded-mission', { mission: mission });
 
         me.cacheByMissionGuid[guid] = {
           time: Date.now(),
@@ -834,7 +834,7 @@ window.plugin.missions = {
       this.checkedWaypoints[mwpid] = true;
     }
 
-    window.runHooks('plugin-missions-waypoint-changed', { mwpid: mwpid, local: true });
+    IITC.hooks.fire('plugin-missions-waypoint-changed', { mwpid: mwpid, local: true });
     if (!dontsave) {
       this.checkedWaypointsUpdateQueue[mwpid] = true;
       this.storeLocal('checkedWaypoints');
@@ -867,7 +867,7 @@ window.plugin.missions = {
       this.checkedMissions[mid] = true;
     }
 
-    window.runHooks('plugin-missions-mission-changed', { mid: mid, local: true });
+    IITC.hooks.fire('plugin-missions-mission-changed', { mid: mid, local: true });
     this.checkedMissionsUpdateQueue[mid] = true;
     this.storeLocal('checkedMissions');
     this.storeLocal('checkedMissionsUpdateQueue');
@@ -1129,9 +1129,9 @@ window.plugin.missions = {
     // fire a complete refresh
     if (fullUpdated) {
       if (fieldName === 'checkedMissions') {
-        window.runHooks('plugin-missions-missions-refreshed');
+        IITC.hooks.fire('plugin-missions-missions-refreshed');
       } else if (fieldName === 'checkedWaypoints') {
-        window.runHooks('plugin-missions-waypoints-refreshed');
+        IITC.hooks.fire('plugin-missions-waypoints-refreshed');
       }
       return;
     }
@@ -1146,9 +1146,9 @@ window.plugin.missions = {
       this.storeLocal(fieldName + 'UpdateQueue');
 
       if (fieldName === 'checkedMissions') {
-        window.runHooks('plugin-missions-mission-changed', { mid: e.property, local: false });
+        IITC.hooks.fire('plugin-missions-mission-changed', { mid: e.property, local: false });
       } else if (fieldName === 'checkedWaypoints') {
-        window.runHooks('plugin-missions-waypoint-changed', { mwpid: e.property, local: false });
+        IITC.hooks.fire('plugin-missions-waypoint-changed', { mwpid: e.property, local: false });
       }
     }
   },
@@ -1490,21 +1490,21 @@ window.plugin.missions = {
       });
 
       window.app.addPane('plugin-missions', 'Missions', 'route');
-      window.addHook('paneChanged', this.onPaneChanged.bind(this));
+      IITC.hooks.on('paneChanged', this.onPaneChanged.bind(this));
     }
 
     // window.addPortalHighlighter('Mission start point', this.highlight.bind(this));
-    window.addHook('portalDetailsUpdated', this.onPortalDetailsUpdated.bind(this));
+    IITC.hooks.on('portalDetailsUpdated', this.onPortalDetailsUpdated.bind(this));
 
-    window.addHook('search', this.onSearch.bind(this));
+    IITC.hooks.on('search', this.onSearch.bind(this));
 
     window.map.on('moveend', this.onMoveEnd, this);
 
     var me = this;
-    window.addHook('portalAdded', function (data) {
+    IITC.hooks.on('portalAdded', function (data) {
       me.onPortalChanged('add', data.portal.options.guid, data.portal);
     });
-    window.addHook('portalRemoved', function (data) {
+    IITC.hooks.on('portalRemoved', function (data) {
       me.onPortalChanged('delete', data.portal.options.guid, data.portal);
     });
 
@@ -1522,15 +1522,15 @@ window.plugin.missions = {
     // - plugin-missions-waypoint-changed
     // - plugin-missions-waypoints-refreshed
 
-    window.addHook('plugin-missions-mission-changed', this.onMissionChanged.bind(this));
-    window.addHook('plugin-missions-missions-refreshed', this.onMissionsRefreshed.bind(this));
-    window.addHook('plugin-missions-waypoint-changed', this.onWaypointChanged.bind(this));
-    window.addHook('plugin-missions-waypoints-refreshed', this.onWaypointsRefreshed.bind(this));
+    IITC.hooks.on('plugin-missions-mission-changed', this.onMissionChanged.bind(this));
+    IITC.hooks.on('plugin-missions-missions-refreshed', this.onMissionsRefreshed.bind(this));
+    IITC.hooks.on('plugin-missions-waypoint-changed', this.onWaypointChanged.bind(this));
+    IITC.hooks.on('plugin-missions-waypoints-refreshed', this.onWaypointsRefreshed.bind(this));
 
     const registerFieldsForSyncing = () => {
       // sync may not be loaded yet, and fires this hook once it is
       if (!window.plugin.sync) {
-        window.addHook('pluginSyncReady', registerFieldsForSyncing);
+        IITC.hooks.on('pluginSyncReady', registerFieldsForSyncing);
         return;
       }
       window.plugin.sync.registerMapForSync('missions', 'checkedMissions', this.syncCallback.bind(this), this.syncInitialed.bind(this));

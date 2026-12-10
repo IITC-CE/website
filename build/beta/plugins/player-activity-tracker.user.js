@@ -2,7 +2,7 @@
 // @author         breunigs
 // @name           IITC plugin: Player activity tracker
 // @category       Layer
-// @version        0.14.2.20261210.083934
+// @version        0.14.2.20261210.085813
 // @description    Draw trails for the path a user took onto the map based on status messages in COMMs. Keeps three hours of data by default. Does not request chat data on its own, even if that would be useful.
 // @id             player-activity-tracker
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'player-activity-tracker';
 //END PLUGIN AUTHORS NOTE
 
@@ -239,7 +239,7 @@ window.plugin.playerTracker.setup = function () {
   }
   window.plugin.playerTracker.playerPopup = new L.Popup({ offset: new L.Point([1, -34]), maxWidth: 400, className: 'plugin-player-tracker-leaflet-popup' });
 
-  window.addHook('publicChatDataAvailable', window.plugin.playerTracker.handleData);
+  IITC.hooks.on('publicChatDataAvailable', window.plugin.playerTracker.handleData);
 
   window.map.on('zoomend', function () {
     window.plugin.playerTracker.zoomListener();
@@ -912,8 +912,8 @@ window.plugin.playerTracker.onSearch = function (query) {
 };
 
 window.plugin.playerTracker.setupUserSearch = function () {
-  window.addHook('nicknameClicked', window.plugin.playerTracker.onNicknameClicked);
-  window.addHook('search', window.plugin.playerTracker.onSearch);
+  IITC.hooks.on('nicknameClicked', window.plugin.playerTracker.onNicknameClicked);
+  IITC.hooks.on('search', window.plugin.playerTracker.onSearch);
 };
 
 var setup = window.plugin.playerTracker.setup;

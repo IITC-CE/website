@@ -2,7 +2,7 @@
 // @author         3ch01c
 // @name           IITC plugin: Uniques
 // @category       Misc
-// @version        0.2.8.20261210.083934
+// @version        0.2.8.20261210.085813
 // @description    Allow manual entry of portals visited/captured. Use the 'highlighter-uniques' plugin to show the uniques on the map, and 'sync' to share between multiple browsers or desktop/mobile. It will try and guess which portals you have captured from COMM/portal details, but this will not catch every case.
 // @id             uniques
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'uniques';
 //END PLUGIN AUTHORS NOTE
 
@@ -217,7 +217,7 @@ window.plugin.uniques.onPublicChatDataAvailable = function (data) {
 };
 
 window.plugin.uniques.updateCheckedAndHighlight = function (guid) {
-  window.runHooks('pluginUniquesUpdateUniques', { guid: guid });
+  IITC.hooks.fire('pluginUniquesUpdateUniques', { guid: guid });
 
   if (guid === window.selectedPortal) {
     var uniqueInfo = window.plugin.uniques.uniques[guid],
@@ -348,7 +348,7 @@ window.plugin.uniques.syncQueue = function () {
 window.plugin.uniques.registerFieldForSyncing = () => {
   // sync may not be loaded yet, and fires this hook once it is
   if (!window.plugin.sync) {
-    window.addHook('pluginSyncReady', window.plugin.uniques.registerFieldForSyncing);
+    IITC.hooks.on('pluginSyncReady', window.plugin.uniques.registerFieldForSyncing);
     return;
   }
   window.plugin.sync.registerMapForSync('uniques', 'uniques', window.plugin.uniques.syncCallback, window.plugin.uniques.syncInitialed);
@@ -371,7 +371,7 @@ window.plugin.uniques.syncCallback = function (pluginName, fieldName, e, fullUpd
         IITC.portal.highlighter.resetAll();
       }
 
-      window.runHooks('pluginUniquesRefreshAll');
+      IITC.hooks.fire('pluginUniquesRefreshAll');
       return;
     }
 
@@ -384,7 +384,7 @@ window.plugin.uniques.syncCallback = function (pluginName, fieldName, e, fullUpd
       delete window.plugin.uniques.updateQueue[e.property];
       window.plugin.uniques.storeLocal('updateQueue');
       window.plugin.uniques.updateCheckedAndHighlight(e.property);
-      window.runHooks('pluginUniquesUpdateUniques', { guid: e.property });
+      IITC.hooks.fire('pluginUniquesUpdateUniques', { guid: e.property });
     }
   }
 };
@@ -492,7 +492,7 @@ window.plugin.uniques.setupContent = function () {
 };
 
 window.plugin.uniques.setupPortalsList = function () {
-  window.addHook('pluginUniquesUpdateUniques', function (data) {
+  IITC.hooks.on('pluginUniquesUpdateUniques', function (data) {
     var info = window.plugin.uniques.uniques[data.guid];
     if (!info) info = { visited: false, captured: false };
 
@@ -500,7 +500,7 @@ window.plugin.uniques.setupPortalsList = function () {
     $(`[data-list-uniques="${data.guid}"].captured`).prop('checked', !!info.captured);
   });
 
-  window.addHook('pluginUniquesRefreshAll', function () {
+  IITC.hooks.on('pluginUniquesRefreshAll', function () {
     $('[data-list-uniques]').each(function (i, element) {
       var guid = element.getAttribute('data-list-uniques');
 
@@ -644,14 +644,14 @@ var setup = function () {
   window.plugin.uniques.setupContent();
   window.plugin.uniques.loadLocal('uniques');
   IITC.portal.highlighter.add('Uniques', window.plugin.uniques.highlighter);
-  window.addHook('portalDetailsUpdated', window.plugin.uniques.onPortalDetailsUpdated);
-  window.addHook('publicChatDataAvailable', window.plugin.uniques.onPublicChatDataAvailable);
-  window.addHook('portalAdded', storeGUID);
+  IITC.hooks.on('portalDetailsUpdated', window.plugin.uniques.onPortalDetailsUpdated);
+  IITC.hooks.on('publicChatDataAvailable', window.plugin.uniques.onPublicChatDataAvailable);
+  IITC.hooks.on('portalAdded', storeGUID);
   window.plugin.uniques.registerFieldForSyncing();
 
   // to mark mission portals as visited
-  window.addHook('plugin-missions-mission-changed', window.plugin.uniques.onMissionChanged);
-  window.addHook('plugin-missions-loaded-mission', window.plugin.uniques.onMissionLoaded);
+  IITC.hooks.on('plugin-missions-mission-changed', window.plugin.uniques.onMissionChanged);
+  IITC.hooks.on('plugin-missions-loaded-mission', window.plugin.uniques.onMissionLoaded);
 
   if (window.plugin.portalslist) {
     window.plugin.uniques.setupPortalsList();

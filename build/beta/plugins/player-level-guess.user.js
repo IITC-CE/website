@@ -2,7 +2,7 @@
 // @author         breunigs
 // @name           IITC plugin: Player level guess
 // @category       Info
-// @version        0.5.13.20261210.083934
+// @version        0.5.13.20261210.085813
 // @description    Try to determine player levels from the data available in the current view.
 // @id             player-level-guess
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'player-level-guess';
 //END PLUGIN AUTHORS NOTE
 
@@ -65,8 +65,8 @@ window.plugin.guessPlayerLevels.setupCallback = function () {
     title: 'Show player level guesses based on resonator placement in displayed portals',
     action: window.plugin.guessPlayerLevels.guess,
   });
-  window.addHook('portalDetailLoaded', window.plugin.guessPlayerLevels.extractPortalData);
-  window.addHook('publicChatDataAvailable', window.plugin.guessPlayerLevels.extractChatData);
+  IITC.hooks.on('portalDetailLoaded', window.plugin.guessPlayerLevels.extractPortalData);
+  IITC.hooks.on('publicChatDataAvailable', window.plugin.guessPlayerLevels.extractChatData);
 };
 
 // This function is intended to be called by other plugins

@@ -2,7 +2,7 @@
 // @author         jonatkins
 // @name           IITC plugin: Cache viewed portals on map
 // @category       Cache
-// @version        0.1.3.20261210.083934
+// @version        0.1.3.20261210.085813
 // @description    Cache the details of recently viewed portals and use this to populate the map when possible
 // @id             cache-portals-on-map
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,11 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-10-083934';
+plugin_info.dateTimeVersion = '2026-12-10-085813';
 plugin_info.pluginId = 'cache-portals-on-map';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
+/* global IITC -- eslint */
 
 var changelog = [
   {
@@ -70,8 +71,8 @@ window.plugin.cachePortalDetailsOnMap.entityInject = function (data) {
 window.plugin.cachePortalDetailsOnMap.setup = function () {
   window.plugin.cachePortalDetailsOnMap.cache = {};
 
-  window.addHook('portalDetailLoaded', window.plugin.cachePortalDetailsOnMap.portalDetailLoaded);
-  window.addHook('mapDataEntityInject', window.plugin.cachePortalDetailsOnMap.entityInject);
+  IITC.hooks.on('portalDetailLoaded', window.plugin.cachePortalDetailsOnMap.portalDetailLoaded);
+  IITC.hooks.on('mapDataEntityInject', window.plugin.cachePortalDetailsOnMap.entityInject);
 };
 
 var setup = window.plugin.cachePortalDetailsOnMap.setup;
