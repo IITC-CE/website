@@ -1,2 +1,2 @@
-versionName=0.43.2-test-2026.12.11-10:13
-versionCode=1796983963
+versionName=0.43.2-test-2026.12.11-18:09
+versionCode=1797012501
