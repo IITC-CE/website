@@ -2,7 +2,7 @@
 // @author         jonatkins
 // @name           IITC plugin: Periodic refresh
 // @category       Tweaks
-// @version        0.1.3.20261212.113836
+// @version        0.1.3.20261215.101317
 // @description    For use for unattended display screens only, this plugin causes idle mode to be left once per hour.
 // @id             periodic-refresh
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,11 +21,12 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-12-113836';
+plugin_info.dateTimeVersion = '2026-12-15-101317';
 plugin_info.pluginId = 'periodic-refresh';
 //END PLUGIN AUTHORS NOTE
 
 /* exported setup, changelog --eslint */
+/* global IITC -- eslint */
 
 var changelog = [
   {
@@ -46,7 +47,7 @@ window.plugin.periodicRefresh = function () {};
 
 window.plugin.periodicRefresh.wakeup = function () {
   console.log('periodicRefresh: timer fired - leaving idle mode');
-  window.idleReset();
+  IITC.idle.reset();
 };
 
 window.plugin.periodicRefresh.setup = function () {
