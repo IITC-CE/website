@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         jonatkins
 // @name           IITC: Ingress intel map total conversion
-// @version        0.43.2.20261215.101317
+// @version        0.43.2.20261220.121047
 // @description    Total conversion for the ingress intel map.
 // @run-at         document-end
 // @id             total-conversion-build
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-15-101317';
+plugin_info.dateTimeVersion = '2026-12-20-121047';
 plugin_info.pluginId = 'total-conversion-build';
 //END PLUGIN AUTHORS NOTE
 
@@ -228,7 +228,7 @@ window.script_info.changelog = [
 if (document.documentElement.getAttribute('itemscope') !== null) {
   throw new Error('Ingress Intel Website is down, not a userscript issue.');
 }
-window.iitcBuildDate = '2026-12-15-101317';
+window.iitcBuildDate = '2026-12-20-121047';
 
 // disable vanilla JS
 window.onload = function () {};
@@ -786,13 +786,6 @@ window.TEAM_CODE_MAC = window.TEAM_CODES[window.TEAM_MAC];
  * function and write getters/setters, but if you are careful enough, this works.
  * @namespace storage_variables
  */
-
-/**
- * Stores the id of the timeout that kicks off the next refresh (ie value returned by ``setTimeout()``)
- * @type {number|undefined}
- * @memberof storage_variables
- */
-window.refreshTimeout = undefined;
 
 /**
  * Stores the GUID of the selected portal, or is `null` if there is none.
@@ -1449,6 +1442,144 @@ window.addResumeFunction = (f) => {
   });
 };
 
+/**
+ * Displays a dialog prompt to the user when the IITC version is out of date
+ * Blocks all requests while the dialog is open
+ *
+ * @deprecated
+ * @function outOfDateUserPrompt
+ */
+window.outOfDateUserPrompt = () => IITC.requests._showPrompt('outOfDate');
+
+/**
+ * Displays a dialog prompt to the user when they appear to be logged out
+ * Blocks all requests while the dialog is open
+ *
+ * @deprecated
+ * @function userLoggedOutPrompt
+ */
+window.userLoggedOutPrompt = () => IITC.requests._showPrompt('loggedOut');
+
+/**
+ * Tracks the active requests and keeps the functions of the chat refresh
+ *
+ * @deprecated
+ * @namespace window.requests
+ */
+window.requests = {
+  /**
+   * @deprecated
+   * @function window.requests.add
+   * @param {jqXHR} ajax - The jQuery wrapped XMLHttpRequest object
+   */
+  add: (ajax) => IITC.requests._add(ajax),
+
+  /**
+   * @deprecated
+   * @function window.requests.remove
+   * @param {jqXHR} ajax - The jQuery wrapped XMLHttpRequest object
+   */
+  remove: (ajax) => IITC.requests._remove(ajax),
+
+  /**
+   * @deprecated
+   * @function window.requests.abort
+   */
+  abort: () => IITC.requests._abortAll(),
+
+  /**
+   * Adds a function to call on each refresh of the chat
+   *
+   * @deprecated
+   * @function window.requests.addRefreshFunction
+   * @param {Function} f - The function to add
+   */
+  addRefreshFunction: (f) => {
+    IITC.chat._refreshFunctions.push(f);
+  },
+
+  // a plugin can replace this list with an empty one to pause the chat refresh
+  get _onRefreshFunctions() {
+    return IITC.chat._refreshFunctions;
+  },
+  set _onRefreshFunctions(functions) {
+    IITC.chat._refreshFunctions = functions;
+  },
+};
+
+/**
+ * Schedules the next refresh of the chat, or stops the refresh when the delay is -1
+ *
+ * @deprecated use `IITC.chat.scheduleRefresh(delay)` instead, and `IITC.chat.pauseRefresh()` to stop the refresh
+ * @function startRefreshTimeout
+ * @param {number} [override] - Delay in milliseconds for the next refresh
+ */
+window.startRefreshTimeout = (override) => {
+  if (override === -1) IITC.chat._stopRefresh();
+  else IITC.chat.scheduleRefresh(override);
+};
+
+/**
+ * Sends a request to the Intel API, and calls the callbacks with the arguments of a jQuery AJAX request
+ *
+ * @deprecated use `IITC.requests.post(action, data)` instead, it returns a Promise
+ * @function postAjax
+ * @param {string} action - The last part of the URL, after `/r/`
+ * @param {Object} data - The data to send as JSON
+ * @param {Function} successCallback - Called with the response, `'success'` and the request
+ * @param {Function} [errorCallback] - Called with the request, the text status and the error
+ * @returns {Object|undefined} The request, with `abort()`. Undefined when a prompt blocks all requests
+ */
+window.postAjax = (action, data, successCallback, errorCallback) => {
+  const controller = new AbortController();
+  // stands in for the jqXHR the callbacks got
+  const request = {
+    status: 0,
+    statusText: '',
+    responseText: '',
+    abort: () => controller.abort(),
+  };
+  const blocked = IITC.requests._blocked;
+
+  IITC.requests._postWithResponse(action, data, { signal: controller.signal }).then(
+    (response) => {
+      request.status = response.status;
+      // as jQuery, the text status stands in for a status text the response does not have
+      request.statusText = response.statusText || 'success';
+      request.responseText = response.responseText;
+      successCallback(response.data, 'success', request);
+    },
+    (error) => {
+      if (!(error instanceof IITC.requests.RequestError)) throw error;
+      if (!errorCallback) return;
+
+      if (error.reason === 'blocked') {
+        errorCallback(null, undefined, 'window.blockOutOfDateRequests is set');
+        return;
+      }
+
+      let textStatus = error.reason;
+      let errorThrown = error.cause;
+      if (error.reason === 'out of date') {
+        textStatus = 'success';
+        errorThrown = "data.error == 'out of date'";
+      } else if (error.reason === 'error') {
+        errorThrown = error.statusText;
+      } else if (error.reason === 'abort') {
+        errorThrown = 'abort';
+      }
+
+      request.status = error.status;
+      // as jQuery, the text status stands in for a status text the response does not have
+      request.statusText = error.statusText || textStatus;
+      request.responseText = error.responseText;
+      errorCallback(request, textStatus, errorThrown);
+    }
+  );
+
+  return blocked ? undefined : request;
+};
+
 
 })();
 
@@ -1734,7 +1865,7 @@ window.artifact.requestData = function () {
   if (IITC.idle.isIdle()) {
     window.artifact.idle = true;
   } else {
-    window.postAjax('getArtifactPortals', {}, window.artifact.handleSuccess, window.artifact.handleFailure);
+    IITC.requests.post('getArtifactPortals', {}).then(window.artifact.handleSuccess, window.artifact.handleFailure);
   }
 };
 
@@ -2357,7 +2488,7 @@ function updateControlBarZIndex() {
  * @function boot
  */
 function boot() {
-  log.log('loading done, booting. Built: ' + '2026-12-15-101317');
+  log.log('loading done, booting. Built: ' + '2026-12-20-121047');
   if (window.deviceID) {
     log.log('Your device ID: ' + window.deviceID);
   }
@@ -2371,7 +2502,7 @@ function boot() {
   window.setupDialogs();
   checkingIntelURL();
   setupIngressMarkers();
-  window.extractFromStock();
+  IITC.requests._setup();
   IITC.idle._setup();
   IITC.map.tiles.setupParams();
   IITC.map.setup();
@@ -19569,7 +19700,7 @@ chat.chooseTab = (tab) => {
   document.querySelector('#chatcontrols .active')?.classList.remove('active');
   document.querySelector(`#chatcontrols a[data-channel='${tab}']`)?.classList.add('active');
 
-  if (tab !== oldTab) window.startRefreshTimeout(0.1 * 1000); // only chat uses the refresh timer stuff, so a perfect way of forcing an early refresh after a tab change
+  if (tab !== oldTab) chat.scheduleRefresh(0.1 * 1000); // only chat uses the refresh timer stuff, so a perfect way of forcing an early refresh after a tab change
 
   document.querySelectorAll('#chat > div').forEach((div) => {
     div.style.display = 'none';
@@ -19887,7 +20018,8 @@ chat.setup = () => {
   chat.setupTime();
   chat.setupPosting();
 
-  window.requests.addRefreshFunction(chat.request);
+  chat._refreshFunctions.push(chat.request);
+  chat._setupRefresh();
 
   const cls = window.PLAYER.team === 'RESISTANCE' ? 'res' : 'enl';
   document.querySelector('#chatinput mark').classList.add(cls);
@@ -20147,6 +20279,129 @@ window.chat = new Proxy(chat, {
     return true; // Indicates that the assignment was successful
   },
 });
+
+
+})();
+
+
+// *** module: chat_refresh.js ***
+(function () {
+var log = ulog('chat_refresh');
+/* global IITC -- eslint */
+
+// Refreshes the chat at a regular interval, and soon after the map moves
+
+// time of last refresh
+let lastRefreshTime = 0;
+// the timeout that starts the next refresh
+let refreshTimeout;
+// the pauses not resumed yet, one object for each pause
+const pauses = new Set();
+
+/**
+ * Functions to call on each refresh
+ * The chat adds its request on setup
+ * An old way to pause the refresh: replace the list with an empty one, and put the list back later
+ * Use {@link IITC.chat.pauseRefresh} instead
+ *
+ * @memberof IITC.chat
+ * @type {Function[]}
+ * @private
+ */
+IITC.chat._refreshFunctions = [];
+
+/**
+ * Sets a timeout for the next refresh of the chat
+ * Ensures only one timeout is queued
+ * Can use a delay in milliseconds
+ * Especially useful if a little delay is required, for example when zooming
+ *
+ * @memberof IITC.chat
+ * @param {number} [delay] - Optional delay in milliseconds for the next refresh
+ */
+IITC.chat.scheduleRefresh = (delay) => {
+  clearTimeout(refreshTimeout);
+
+  let t;
+  if (delay) {
+    t = delay;
+    // ensure the delay can't cause too fast a refresh if repeatedly used (e.g. lots of scrolling/zooming)
+    // the time is never less than 0, in case of clock adjustments
+    const timeSinceLastRefresh = Math.max(0, Date.now() - lastRefreshTime);
+    if (timeSinceLastRefresh < window.MINIMUM_OVERRIDE_REFRESH * 1000) {
+      t = window.MINIMUM_OVERRIDE_REFRESH * 1000 - timeSinceLastRefresh;
+    }
+  } else {
+    t = window.REFRESH * 1000;
+
+    const adj = window.ZOOM_LEVEL_ADJ * (18 - window.map.getZoom());
+    if (adj > 0) t += adj * 1000;
+  }
+
+  refreshTimeout = setTimeout(refresh, t);
+};
+
+/**
+ * Pauses the refresh of the chat, for example while a plugin requests the chat itself
+ * The timer keeps running, but it calls no refresh function until each pause is resumed
+ *
+ * @memberof IITC.chat
+ * @returns {Function} A function that resumes this pause. Calls after the first one do nothing
+ */
+IITC.chat.pauseRefresh = () => {
+  const pause = {};
+  pauses.add(pause);
+  return () => {
+    pauses.delete(pause);
+  };
+};
+
+/**
+ * Stops the refresh of the chat until the next call of {@link IITC.chat.scheduleRefresh}
+ *
+ * @memberof IITC.chat
+ * @private
+ */
+IITC.chat._stopRefresh = () => {
+  clearTimeout(refreshTimeout);
+};
+
+// calls each function of the refresh, and schedules the next refresh
+const refresh = () => {
+  IITC.chat.scheduleRefresh();
+
+  if (IITC.idle.isIdle()) return;
+
+  if (pauses.size > 0) return;
+
+  lastRefreshTime = Date.now();
+
+  // a copy, as a refresh function can add another one
+  for (const f of IITC.chat._refreshFunctions.slice()) f();
+};
+
+/**
+ * Starts the refresh of the chat, and refreshes it soon after the map moves
+ * or the user is active again after idle mode
+ *
+ * @memberof IITC.chat
+ * @private
+ */
+IITC.chat._setupRefresh = () => {
+  window.map.on('movestart', () => {
+    IITC.comm._abortRequests();
+    IITC.chat._stopRefresh();
+  });
+  window.map.on('moveend', () => IITC.chat.scheduleRefresh(window.ON_MOVE_REFRESH * 1000));
+
+  IITC.hooks.on('idleResume', () => {
+    IITC.chat.scheduleRefresh(window.ON_MOVE_REFRESH * 1000);
+  });
+
+  // start the refresh with a small delay, so the first chat request happens quickly
+  // the delay also merges it with the refresh after the map loads and fires moveend
+  IITC.chat.scheduleRefresh(window.ON_MOVE_REFRESH * 1000);
+};
 
 
 })();
@@ -20439,12 +20694,10 @@ function sendChatMessage(tab, msg) {
 
   const errMsg = `Your message could not be delivered. You can copy&paste it here and try again if you want:\n\n${msg}`;
 
-  window.postAjax(
-    'sendPlext',
-    data,
+  IITC.requests.post('sendPlext', data).then(
     (response) => {
       if (response.error) alert(errMsg);
-      window.startRefreshTimeout(0.1 * 1000); // only comm uses the refresh timer stuff, so a perfect way of forcing an early refresh after a send message
+      IITC.chat.scheduleRefresh(0.1 * 1000); // only comm uses the refresh timer stuff, so a perfect way of forcing an early refresh after a send message
     },
     () => {
       alert(errMsg);
@@ -20543,6 +20796,8 @@ function _genPostData(channel, getOlderMsgs, ...args) {
 }
 
 const _requestRunning = {};
+// the abort controller of the latest request of each channel
+const _requests = {};
 
 /**
  * Requests chat messages.
@@ -20554,14 +20809,18 @@ const _requestRunning = {};
  */
 function requestChannel(channel, getOlderMsgs, isRetry) {
   if (_requestRunning[channel] && !isRetry) return;
-  if (IITC.idle.isIdle()) return IITC.statusbar.map.update();
+  if (IITC.idle.isIdle()) {
+    // a retry comes here while the first request still marks the channel as running
+    _requestRunning[channel] = false;
+    return;
+  }
   _requestRunning[channel] = true;
   document.querySelector(`#chatcontrols a[data-channel='${channel}']`)?.classList.add('loading');
 
   const d = IITC.comm._genPostData(channel, getOlderMsgs);
-  window.postAjax(
-    'getPlexts',
-    d,
+  const controller = new AbortController();
+  _requests[channel] = controller;
+  IITC.requests.post('getPlexts', d, { signal: controller.signal }).then(
     (data) => {
       _handleChannel(channel, data, getOlderMsgs, d.ascendingTimestampOrder);
     },
@@ -20569,11 +20828,22 @@ function requestChannel(channel, getOlderMsgs, isRetry) {
       ? () => {
           _requestRunning[channel] = false;
         }
-      : (_, textStatus) => {
-          if (textStatus === 'abort') _requestRunning[channel] = false;
+      : (error) => {
+          if (error?.reason === 'abort') _requestRunning[channel] = false;
           else IITC.comm.requestChannel(channel, getOlderMsgs, true);
         }
   );
+}
+
+/**
+ * Aborts the chat requests that run now
+ * The chat requests the messages of the map view, thus a request for an old view is of no use
+ *
+ * @memberof IITC.comm
+ * @private
+ */
+function _abortRequests() {
+  Object.values(_requests).forEach((controller) => controller.abort());
 }
 
 /**
@@ -20591,7 +20861,7 @@ function _handleChannel(channel, data, olderMsgs, ascendingTimestampOrder) {
   document.querySelector(`#chatcontrols a[data-channel='${channel}']`)?.classList.remove('loading');
 
   if (!data || !data.result) {
-    window.failedRequestCount++;
+    IITC.requests._countFailure();
     return log.warn(`${channel} comm error. Waiting for next auto-refresh.`);
   }
 
@@ -21100,6 +21370,8 @@ IITC.comm = {
   _genPostData,
   _updateOldNewHash,
   _writeDataToHash,
+  // the chat refresh calls it when the map moves
+  _abortRequests,
 };
 
 
@@ -21752,132 +22024,6 @@ IITC.about = { setup, _convertPluginInfo: convertPluginInfo };
 })();
 
 
-// *** module: extract_niantic_parameters.js ***
-(function () {
-var log = ulog('extract_niantic_parameters');
-/* global log -- eslint */
-
-/**
- * Extract essential parameters and functions from the Ingress Intel site's minified JavaScript.
- * Necessary due to Niantic's minification and obfuscation of their Intel Map code.
- *
- * @module extract_niantic_parameters
- */
-
-/**
- * Main function to extract required parameters from the Ingress Intel site's JavaScript.
- * Throws an error and shows a dialog if it fails to find the necessary parameters.
- *
- * @function extractFromStock
- */
-
-window.extractFromStock = function () {
-  window.niantic_params = {};
-
-  // extract the former nemesis.dashboard.config.CURRENT_VERSION from the code
-  var reVersion = new RegExp('"X-CSRFToken".*[a-z].v="([a-f0-9]{40})";');
-
-  var minified = new RegExp('^[a-zA-Z$][a-zA-Z$0-9]?$');
-
-  for (var topLevel in window) {
-    if (minified.test(topLevel)) {
-      // a minified object - check for minified prototype entries
-
-      var topObject = window[topLevel];
-      if (topObject && topObject.prototype) {
-        // the object has a prototype - iterate through the properties of that
-        for (var secLevel in topObject.prototype) {
-          if (minified.test(secLevel)) {
-            // looks like we've found an object of the format "XX.prototype.YY"...
-            var item = topObject.prototype[secLevel];
-
-            if (item && typeof item === 'function') {
-              // a function - test it against the relevant regular expressions
-              var funcStr = item.toString();
-
-              var match = reVersion.exec(funcStr);
-              if (match) {
-                log.debug('Found former CURRENT_VERSION in ' + topLevel + '.prototype.' + secLevel);
-                window.niantic_params.CURRENT_VERSION = match[1];
-              }
-            }
-          }
-        }
-      } // end 'if .prototype'
-
-      if (topObject && Array.isArray && Array.isArray(topObject)) {
-        // find all non-zero length arrays containing just numbers
-        if (topObject.length > 0) {
-          var justInts = true;
-          for (var i = 0; i < topObject.length; i++) {
-            if (typeof topObject[i] !== 'number' || topObject[i] !== parseInt(topObject[i])) {
-              justInts = false;
-              break;
-            }
-          }
-          if (justInts) {
-            // current lengths are: 17: ZOOM_TO_LEVEL, 14: TILES_PER_EDGE
-            // however, slightly longer or shorter are a possibility in the future
-
-            if (topObject.length >= 12 && topObject.length <= 18) {
-              // a reasonable array length for tile parameters
-              // need to find two types:
-              // a. portal level limits. decreasing numbers, starting at 8
-              // b. tiles per edge. increasing numbers. current max is 36000, 9000 was the previous value - 18000 is a likely possibility too
-
-              if (topObject[0] === 8) {
-                // check for tile levels
-                var decreasing = true;
-                for (let i = 1; i < topObject.length; i++) {
-                  if (topObject[i - 1] < topObject[i]) {
-                    decreasing = false;
-                    break;
-                  }
-                }
-                if (decreasing) {
-                  window.niantic_params.ZOOM_TO_LEVEL = topObject;
-                }
-              } // end if (topObject[0] == 8)
-
-              // 2015-06-25 - changed to top value of 64000, then to 32000 - allow for them to restore it just in case
-              if (topObject[topObject.length - 1] >= 9000 && topObject[topObject.length - 1] <= 64000) {
-                var increasing = true;
-                for (let i = 1; i < topObject.length; i++) {
-                  if (topObject[i - 1] > topObject[i]) {
-                    increasing = false;
-                    break;
-                  }
-                }
-                if (increasing) {
-                  window.niantic_params.TILES_PER_EDGE = topObject;
-                }
-              } // end if (topObject[topObject.length-1] == 9000) {
-            }
-          }
-        }
-      }
-    }
-  }
-
-  if (window.niantic_params.CURRENT_VERSION === undefined) {
-    window.dialog({
-      title: 'IITC Broken',
-      html:
-        '<p>IITC failed to extract the required parameters from the intel site</p>' +
-        '<p>This can happen after Niantic update the standard intel site. A fix will be needed from the IITC developers.</p>',
-    });
-
-    log.debug('Discovered parameters');
-    log.debug(JSON.stringify(window.niantic_params, null, 2));
-
-    throw new Error('Error: IITC failed to extract CURRENT_VERSION string - cannot continue');
-  }
-};
-
-
-})();
-
-
 // *** module: filters.js ***
 (function () {
 var log = ulog('filters');
@@ -22218,7 +22364,7 @@ IITC.filters.FilterLayer = L.Layer.extend({
 // *** module: game_status.js ***
 (function () {
 var log = ulog('game_status');
-/* global log -- eslint */
+/* global IITC, log -- eslint */
 
 /**
  * @file Contains functions related to updating and displaying the current MindUnit scores in the game.
@@ -22238,10 +22384,8 @@ var log = ulog('game_status');
  */
 window.updateGameScore = function (data) {
   if (!data) {
-    // move the postAjax call onto a very short timer. this way, if it throws an exception, it won't prevent IITC booting
-    setTimeout(function () {
-      window.postAjax('getGameScore', {}, window.updateGameScore);
-    }, 1);
+    // a failed request leaves the score as it is
+    IITC.requests.post('getGameScore', {}).then(window.updateGameScore, () => {});
     return;
   }
 
@@ -23514,7 +23658,7 @@ IITC.map.options = {
  * Important functionalities:
  * - Adds dummy divs to Leaflet control areas to accommodate IITC UI elements.
  * - Creates and adds base layers and overlays to the map.
- * - Configures event listeners for map movements, including aborting pending requests and refreshing map data.
+ * - Resets the idle timer when the map moves, and creates the map data requester.
  * - Manages cookies for map position and zoom level.
  * - Handles the 'iitcLoaded' hook to set the initial map view and evaluate URL parameters for portal selection.
  *
@@ -23615,31 +23759,12 @@ IITC.map.setup = function () {
 
   window.map = map;
 
-  // map update status handling & update map hooks
-  // ensures order of calls
-  map.on('movestart', function () {
-    window.requests.abort();
-    window.startRefreshTimeout(-1);
-  });
-  map.on('moveend', function () {
-    window.startRefreshTimeout(window.ON_MOVE_REFRESH * 1000);
-  });
-
   // set a 'moveend' handler for the map to clear idle state. e.g. after mobile 'my location' is used.
   // possibly some cases when resizing desktop browser too
   map.on('moveend', IITC.idle.reset);
 
-  IITC.hooks.on('idleResume', () => {
-    window.startRefreshTimeout(window.ON_MOVE_REFRESH * 1000);
-  });
-
   // create the map data requester
   IITC.map.request = new IITC.map.Request();
-
-  // start the refresh process with a small timeout, so the first data request happens quickly
-  // (the code originally called the request function directly, and triggered a normal delay for the next refresh.
-  //  however, the moveend/zoomend gets triggered on map load, causing a duplicate refresh. this helps prevent that
-  window.startRefreshTimeout(window.ON_MOVE_REFRESH * 1000);
 };
 
 IITC.map.initialize = function () {
@@ -24775,6 +24900,8 @@ IITC.map.Request = function () {
   this.debugTiles = new IITC.map.DebugTiles();
 
   this.activeRequestCount = 0;
+  // the requests sent and not ended yet: their tiles, and the controller that aborts them
+  this.tileRequests = new Set();
   this.requestedTiles = {};
 
   this.renderQueue = [];
@@ -25117,6 +25244,8 @@ IITC.map.Request.prototype.refresh = function () {
     this.queuedTiles[qk] = qk;
   }
 
+  this.abortUnneededRequests();
+
   this.setStatus('loading', undefined, -1);
 
   // technically a request hasn't actually finished - however, displayed portal data has been refreshed
@@ -25246,18 +25375,52 @@ IITC.map.Request.prototype.sendTileRequest = function (tiles) {
   const data = { tileKeys: tilesList };
 
   this.activeRequestCount += 1;
+  const request = { tiles, controller: new AbortController() };
+  this.tileRequests.add(request);
 
-  // NOTE: don't add the request with window.request.add, as we don't want the abort handling to apply to map data any more
-  window.postAjax(
-    'getEntities',
-    data,
+  IITC.requests.post('getEntities', data, { signal: request.controller.signal }).then(
     (data) => {
+      this.tileRequests.delete(request);
       this.handleResponse(data, tiles, true);
-    }, // request successful callback
-    () => {
-      this.handleResponse(undefined, tiles, false);
-    } // request failed callback
+    },
+    (error) => {
+      this.tileRequests.delete(request);
+      if (error.reason === 'abort') this.handleAbort(tiles);
+      else this.handleResponse(undefined, tiles, false);
+    }
   );
+};
+
+/**
+ * Aborts the requests that have no tile of the current view
+ * Thus the requests for the tiles of the view do not wait for them
+ *
+ * @function
+ * @memberof IITC.map.Request
+ */
+IITC.map.Request.prototype.abortUnneededRequests = function () {
+  for (const request of this.tileRequests) {
+    if (!request.tiles.some((id) => id in this.queuedTiles)) request.controller.abort();
+  }
+};
+
+/**
+ * Handles an aborted request. Its tiles can be requested again, and the abort does not count as an error
+ *
+ * @function
+ * @memberof IITC.map.Request
+ * @param {Array} tiles - The tile identifiers of the request
+ */
+IITC.map.Request.prototype.handleAbort = function (tiles) {
+  this.activeRequestCount -= 1;
+  for (const id of tiles) {
+    delete this.requestedTiles[id];
+  }
+
+  // a request can be aborted from outside, while the view still needs its tiles
+  if (!this.renderQueuePaused && tiles.some((id) => id in this.queuedTiles)) {
+    this.delayProcessRequestQueue(this.DOWNLOAD_DELAY);
+  }
 };
 
 /**
@@ -25379,7 +25542,7 @@ IITC.map.Request.prototype.handleResponse = function (data, tiles, success) {
         this.cache?.store(id, val);
 
         // if this tile was in the render list, render it
-        // (requests aren't aborted when new requests are started, so it's entirely possible we don't want to render it!)
+        // (a request is not aborted while the view needs one of its tiles, so it can bring tiles the view does not need)
         if (id in this.queuedTiles) {
           this.pushRenderQueue(id, val, 'ok');
 
@@ -25448,7 +25611,9 @@ IITC.map.Request.prototype.handleResponse = function (data, tiles, success) {
     delete this.requestedTiles[id];
   }
 
-  this.delayProcessRequestQueue(nextQueueDelay);
+  // a request can end while the map moves
+  // the refresh after the move starts the queue again, with the tiles of the new view
+  if (!this.renderQueuePaused) this.delayProcessRequestQueue(nextQueueDelay);
 };
 
 /**
@@ -25654,15 +25819,16 @@ IITC.map.tiles.setupParams = function () {
   // not in stock to detect - we'll have to assume the above values...
   IITC.map.tiles.params.ZOOM_TO_LINK_LENGTH = DEFAULT_ZOOM_TO_LINK_LENGTH;
 
-  if (window.niantic_params.ZOOM_TO_LEVEL && window.niantic_params.TILES_PER_EDGE) {
-    IITC.map.tiles.params.ZOOM_TO_LEVEL = window.niantic_params.ZOOM_TO_LEVEL;
-    IITC.map.tiles.params.TILES_PER_EDGE = window.niantic_params.TILES_PER_EDGE;
+  const stockParams = IITC.requests._stockParams;
+  if (stockParams.ZOOM_TO_LEVEL && stockParams.TILES_PER_EDGE) {
+    IITC.map.tiles.params.ZOOM_TO_LEVEL = stockParams.ZOOM_TO_LEVEL;
+    IITC.map.tiles.params.TILES_PER_EDGE = stockParams.TILES_PER_EDGE;
 
     // lazy numerical array comparison
-    if (JSON.stringify(window.niantic_params.ZOOM_TO_LEVEL) !== JSON.stringify(DEFAULT_ZOOM_TO_LEVEL)) {
+    if (JSON.stringify(stockParams.ZOOM_TO_LEVEL) !== JSON.stringify(DEFAULT_ZOOM_TO_LEVEL)) {
       log.warn('Tile parameter ZOOM_TO_LEVEL have changed in stock intel. Detected correct values, but code should be updated');
     }
-    if (JSON.stringify(window.niantic_params.TILES_PER_EDGE) !== JSON.stringify(DEFAULT_ZOOM_TO_TILES_PER_EDGE)) {
+    if (JSON.stringify(stockParams.TILES_PER_EDGE) !== JSON.stringify(DEFAULT_ZOOM_TO_TILES_PER_EDGE)) {
       log.warn('Tile parameter TILES_PER_EDGE have changed in stock intel. Detected correct values, but code should be updated');
     }
   } else {
@@ -30203,9 +30369,7 @@ const handleResponseFailure = function (deferred, guid, data) {
 };
 
 const doRequest = function (deferred, guid, prefetch) {
-  window.postAjax(
-    'getPortalDetails',
-    { guid: guid },
+  IITC.requests.post('getPortalDetails', { guid: guid }).then(
     function (data) {
       handleResponseSuccess(deferred, guid, data, prefetch);
     },
@@ -32157,14 +32321,12 @@ IITC.redeem.setup = function () {
     const passcode = input.value.replace(/[^\x20-\x7E]+/g, '');
     if (!passcode) return;
 
-    window.postAjax(
-      'redeemReward',
-      { passcode },
+    IITC.requests.post('redeemReward', { passcode }).then(
       (data) => handleResponse(passcode, data),
-      (response) => {
-        // no response for a request postAjax blocks, as it does once IITC is out of date
-        const reason = response?.status
-          ? `${IITC.redeem.statuses[response.status] || 'The server indicated an error.'} (HTTP ${response.status})`
+      (error) => {
+        // no status when the request did not get a response, for example when it is blocked
+        const reason = error?.status
+          ? `${IITC.redeem.statuses[error.status] || 'The server indicated an error.'} (HTTP ${error.status})`
           : 'No status code was returned.';
         window.dialog({
           title: `Request failed: ${passcode}`,
@@ -32409,9 +32571,7 @@ window.RegionScoreboardSetup = (function () {
     // ignore responses for a closed dialog or a superseded request
     // requestedRegion must be a new object for each request
     const isCurrent = () => mainDialog && region === requestedRegion;
-    window.postAjax(
-      'getRegionScoreDetails',
-      { latE6: latE6, lngE6: lngE6 },
+    IITC.requests.post('getRegionScoreDetails', { latE6: latE6, lngE6: lngE6 }).then(
       (data) => isCurrent() && onRequestSuccess(data),
       () => isCurrent() && onRequestFailure()
     );
@@ -33036,139 +33196,456 @@ class HistoryChart {
 })();
 
 
-// *** module: request_handling.js ***
+// *** module: requests.js ***
 (function () {
-var log = ulog('request_handling');
+var log = ulog('requests');
 /* global IITC -- eslint */
 
 /**
- * @file This file contains functions and variables related to request handling in IITC.
- * Note: only meant for portal/links/fields request, everything else does not count towards “loading”
- * @module request_handling
- */
-
-window.activeRequests = [];
-window.failedRequestCount = 0;
-window.statusTotalMapTiles = 0;
-window.statusCachedMapTiles = 0;
-window.statusSuccessMapTiles = 0;
-window.statusStaleMapTiles = 0;
-window.statusErrorMapTiles = 0;
-
-/**
- * Manages and tracks active requests within the application.
- * @namespace window.requests
- */
-window.requests = function () {};
-
-// time of last refresh
-window.requests._lastRefreshTime = 0;
-
-/**
- * Adds an AJAX request to the activeRequests array and updates the status.
+ * Sends requests to the Intel API and tracks the active ones
  *
- * @function window.requests.add
- * @param {jqXHR} ajax - The jQuery wrapped XMLHttpRequest object.
+ * @memberof IITC
+ * @namespace requests
  */
-window.requests.add = function (ajax) {
-  window.activeRequests.push(ajax);
-  IITC.statusbar.map.update();
-};
+IITC.requests = {};
 
 /**
- * Removes an AJAX request from the activeRequests array and updates the status.
+ * Requests sent and not finished yet
  *
- * @function window.requests.remove
- * @param {jqXHR} ajax - The jQuery wrapped XMLHttpRequest object.
- */
-window.requests.remove = function (ajax) {
-  window.activeRequests.splice(window.activeRequests.indexOf(ajax), 1);
-  IITC.statusbar.map.update();
-};
-
-/**
- * Aborts all active AJAX requests and resets related variables and status.
- *
- * @function window.requests.abort
- */
-window.requests.abort = function () {
-  $.each(window.activeRequests, function (ind, actReq) {
-    if (actReq) actReq.abort();
-  });
-
-  window.activeRequests = [];
-  window.failedRequestCount = 0;
-
-  IITC.statusbar.map.update();
-};
-
-/**
- * Sets a timeout for the next automatic refresh of data. Ensures only one timeout is queued.
- * Can use an override time in milliseconds.
- * Especially useful if a little delay is required, for example when zooming.
- *
- * @function startRefreshTimeout
- * @param {number} [override] - Optional override time in milliseconds for the next refresh.
- */
-window.startRefreshTimeout = function (override) {
-  // may be required to remove 'paused during interaction' message in
-  // status bar
-  IITC.statusbar.map.update();
-  if (window.refreshTimeout) clearTimeout(window.refreshTimeout);
-  if (override === -1) return; // don't set a new timeout
-
-  var t = 0;
-  if (override) {
-    t = override;
-    // ensure override can't cause too fast a refresh if repeatedly used (e.g. lots of scrolling/zooming)
-    let timeSinceLastRefresh = new Date().getTime() - window.requests._lastRefreshTime;
-    if (timeSinceLastRefresh < 0) timeSinceLastRefresh = 0; // in case of clock adjustments
-    if (timeSinceLastRefresh < window.MINIMUM_OVERRIDE_REFRESH * 1000) {
-      t = window.MINIMUM_OVERRIDE_REFRESH * 1000 - timeSinceLastRefresh;
-    }
-  } else {
-    t = window.REFRESH * 1000;
-
-    var adj = window.ZOOM_LEVEL_ADJ * (18 - window.map.getZoom());
-    if (adj > 0) t += adj * 1000;
-  }
-
-  window.refreshTimeout = setTimeout(window.requests._callOnRefreshFunctions, t);
-  IITC.statusbar.map.update();
-};
-
-window.requests._onRefreshFunctions = [];
-
-/**
- * Calls each function in the _onRefreshFunctions array, handling the automatic refresh process.
- *
+ * @memberof IITC.requests
+ * @type {Array<{abort: Function}>}
  * @private
- * @function window.requests._callOnRefreshFunctions
  */
-window.requests._callOnRefreshFunctions = function () {
-  window.startRefreshTimeout();
+IITC.requests._active = [];
 
-  if (IITC.idle.isIdle()) {
+/**
+ * Number of the failed requests
+ *
+ * @memberof IITC.requests
+ * @type {number}
+ * @private
+ */
+IITC.requests._failedCount = 0;
+
+/**
+ * Time of the latest failed request, in milliseconds since the epoch
+ *
+ * @memberof IITC.requests
+ * @type {number|undefined}
+ * @private
+ */
+IITC.requests._latestFailureTime = undefined;
+
+/**
+ * True while a prompt blocks all requests
+ *
+ * @memberof IITC.requests
+ * @type {boolean}
+ * @private
+ */
+IITC.requests._blocked = false;
+
+// the failure count clears when no request fails for this time, in milliseconds
+const FAILURE_COUNT_LIFETIME = 60 * 1000;
+let clearFailuresTimeout;
+
+/**
+ * Counts a failed request
+ * The count clears when no request fails for a minute
+ *
+ * @memberof IITC.requests
+ * @private
+ */
+IITC.requests._countFailure = () => {
+  IITC.requests._failedCount++;
+  IITC.requests._latestFailureTime = Date.now();
+
+  clearTimeout(clearFailuresTimeout);
+  clearFailuresTimeout = setTimeout(() => {
+    IITC.requests._failedCount = 0;
+    IITC.requests._latestFailureTime = undefined;
     IITC.statusbar.map.update();
-    return;
+  }, FAILURE_COUNT_LIFETIME);
+};
+
+/**
+ * The error a request rejects with
+ *
+ * @memberof IITC.requests
+ */
+IITC.requests.RequestError = class RequestError extends Error {
+  /**
+   * @param {string} reason - Why the request failed:
+   *   'error' (an HTTP or network error), 'abort', 'parsererror' (the response is not JSON),
+   *   'out of date' (the server does not accept the version of the Intel site) or 'blocked' (a prompt blocks all requests)
+   * @param {Object} [response] - The status, statusText and responseText of the response
+   * @param {*} [cause] - The error that made the request fail
+   */
+  constructor(reason, response = {}, cause) {
+    super(`Request failed: ${reason}`);
+    this.name = 'RequestError';
+    this.reason = reason;
+    this.status = response.status ?? 0;
+    this.statusText = response.statusText ?? '';
+    this.responseText = response.responseText ?? '';
+    // set here, as Chrome before 93 ignores the cause option of Error
+    this.cause = cause;
+  }
+};
+
+/**
+ * Sends a request to the Intel API
+ *
+ * @memberof IITC.requests
+ * @param {string} action - The last part of the URL, after `/r/`
+ * @param {Object} data - The data to send as JSON. The version of the Intel site is added to it
+ * @param {Object} [options]
+ * @param {AbortSignal} [options.signal] - Aborts the request
+ * @returns {Promise<Object>} The response. Rejects with {@link IITC.requests.RequestError},
+ *   or with the error that stops the request from being built
+ */
+IITC.requests.post = async (action, data, options) => {
+  const response = await IITC.requests._postWithResponse(action, data, options);
+  return response.data;
+};
+
+/**
+ * Sends a request to the Intel API, as {@link IITC.requests.post} does
+ *
+ * @memberof IITC.requests
+ * @private
+ * @param {string} action - The last part of the URL, after `/r/`
+ * @param {Object} data - The data to send as JSON
+ * @param {Object} [options]
+ * @param {AbortSignal} [options.signal] - Aborts the request
+ * @returns {Promise<{data: Object, status: number, statusText: string, responseText: string}>}
+ *   The response data, and the status, the status text and the text of the response
+ */
+IITC.requests._postWithResponse = async (action, data, { signal } = {}) => {
+  // a prompt blocks all requests while it is open
+  if (IITC.requests._blocked) {
+    IITC.requests._countFailure();
+
+    // reject later: a handler that sends the request again at once does not loop
+    return new Promise((resolve, reject) => {
+      setTimeout(() => reject(new IITC.requests.RequestError('blocked')), 10);
+    });
   }
 
-  window.requests._lastRefreshTime = new Date().getTime();
+  // an error here rejects the promise, before the request is added to the active requests
+  const body = JSON.stringify({ ...data, v: IITC.requests._stockParams.CURRENT_VERSION });
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-CSRFToken': window.readCookie('csrftoken'),
+  };
 
-  $.each(window.requests._onRefreshFunctions, function (ind, f) {
-    f();
+  const controller = new AbortController();
+  // the entry in the active requests, so that IITC.requests._abortAll can abort the request
+  const request = { abort: () => controller.abort() };
+  const abort = () => {
+    controller.abort();
+  };
+
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', abort);
+  IITC.requests._add(request);
+
+  return send(action, { method: 'POST', headers, body, signal: controller.signal })
+    .catch((error) => {
+      if (error.reason === 'parsererror') IITC.requests._showPrompt('loggedOut');
+      if (error.reason === 'out of date') IITC.requests._showPrompt('outOfDate');
+
+      // an aborted request did not fail
+      if (error.reason !== 'abort') IITC.requests._countFailure();
+
+      throw error;
+    })
+    .finally(() => {
+      IITC.requests._remove(request);
+      signal?.removeEventListener('abort', abort);
+    });
+};
+
+// sends a request, and rejects with a RequestError for each way the request can fail
+const send = async (action, options) => {
+  let response;
+  let responseText;
+  try {
+    response = await fetch(`/r/${action}`, options);
+    responseText = await response.text();
+  } catch (error) {
+    // the request was aborted, or the network failed
+    // no status then, even if the response started
+    throw new IITC.requests.RequestError(error.name === 'AbortError' ? 'abort' : 'error', {}, error);
+  }
+
+  const { status, statusText } = response;
+  if (!response.ok) {
+    throw new IITC.requests.RequestError('error', { status, statusText, responseText });
+  }
+
+  // no content: no data, and no error
+  if (status === 204) return { data: undefined, status, statusText, responseText };
+
+  let json;
+  try {
+    json = JSON.parse(responseText);
+  } catch (error) {
+    throw new IITC.requests.RequestError('parsererror', { status, statusText, responseText }, error);
+  }
+
+  // the server can answer with HTTP success and an error in the JSON
+  if (json?.error === 'out of date') {
+    throw new IITC.requests.RequestError('out of date', { status, statusText, responseText });
+  }
+
+  return { data: json, status, statusText, responseText };
+};
+
+// the prompts that block all requests while they are open, by their reason
+const prompts = {
+  outOfDate: {
+    title: 'Reload IITC',
+    html:
+      '<p>IITC is using an outdated version code. This will happen when Niantic updates the standard intel site.</p>' +
+      '<p>You need to reload the page to get the updated changes.</p>' +
+      '<p>If you have just reloaded the page, then an old version of the standard site script is cached somewhere.' +
+      'In this case, try clearing your cache, or waiting 15-30 minutes for the stale data to expire.</p>',
+  },
+  loggedOut: {
+    title: 'Log into Intel',
+    html:
+      '<p>You appear to be logged out of Intel.</p>' +
+      '<p>You need to reload the page OR log in using' +
+      ' <a href="/" target="_blank">tab/window</a>.</p>' +
+      '<p>Dismiss this dialog if you have logged back in,' +
+      ' or you think this was a transient issue.</p>',
+  },
+};
+
+/**
+ * Displays a dialog that asks the user to reload the page. Blocks all requests while the dialog is open
+ *
+ * @memberof IITC.requests
+ * @private
+ * @param {'outOfDate'|'loggedOut'} reason - The version IITC sends is out of date, or the user appears to be logged out
+ */
+IITC.requests._showPrompt = (reason) => {
+  // one prompt at a time
+  if (IITC.requests._blocked) return;
+  IITC.requests._blocked = true;
+
+  window.dialog({
+    ...prompts[reason],
+    buttons: {
+      RELOAD: () => {
+        if (window.isApp && window.app.reloadIITC) {
+          window.app.reloadIITC();
+        } else {
+          window.location.reload();
+        }
+      },
+    },
+    close: () => {
+      IITC.requests._blocked = false;
+    },
   });
 };
 
 /**
- * Adds a function to the list of functions to be called on each automatic refresh.
+ * Adds a request to the active requests and updates the status bar
  *
- * @function window.requests.addRefreshFunction
- * @param {Function} f - The function to add to the refresh process.
+ * @memberof IITC.requests
+ * @private
+ * @param {{abort: Function}} request - The request
  */
-window.requests.addRefreshFunction = function (f) {
-  window.requests._onRefreshFunctions.push(f);
+IITC.requests._add = (request) => {
+  IITC.requests._active.push(request);
+  IITC.statusbar.map.update();
 };
+
+/**
+ * Removes a request from the active requests and updates the status bar
+ *
+ * @memberof IITC.requests
+ * @private
+ * @param {{abort: Function}} request - The request
+ */
+IITC.requests._remove = (request) => {
+  const index = IITC.requests._active.indexOf(request);
+  if (index !== -1) IITC.requests._active.splice(index, 1);
+  IITC.statusbar.map.update();
+};
+
+/**
+ * Aborts all active requests, clears the failure count and updates the status bar
+ *
+ * @memberof IITC.requests
+ * @private
+ */
+IITC.requests._abortAll = () => {
+  // an entry can leave the list while it is aborted, thus iterate over a copy
+  for (const request of IITC.requests._active.slice()) request?.abort();
+
+  IITC.requests._active = [];
+  IITC.requests._failedCount = 0;
+
+  IITC.statusbar.map.update();
+};
+
+IITC.registerLegacyAliases(IITC.requests, {
+  activeRequests: '_active',
+  failedRequestCount: '_failedCount',
+  latestFailedRequestTime: '_latestFailureTime',
+  blockOutOfDateRequests: '_blocked',
+});
+
+
+})();
+
+
+// *** module: requests_params.js ***
+(function () {
+var log = ulog('requests_params');
+/* global IITC, log -- eslint */
+
+/**
+ * Parameters found in the script of the stock Intel site: the version the requests send,
+ * and the tile parameters of the map data
+ *
+ * @memberof IITC.requests
+ * @type {{CURRENT_VERSION: string, ZOOM_TO_LEVEL: (number[]|undefined), TILES_PER_EDGE: (number[]|undefined)}|undefined}
+ * @private
+ */
+IITC.requests._stockParams = undefined;
+
+/**
+ * Extracts the parameters from the minified script of the stock Intel site
+ * Necessary due to Niantic's minification and obfuscation of their Intel Map code.
+ *
+ * @memberof IITC.requests
+ * @private
+ * @returns {Object} The parameters found, see {@link IITC.requests._stockParams}
+ */
+IITC.requests._extractParams = () => {
+  const params = {};
+
+  // extract the former nemesis.dashboard.config.CURRENT_VERSION from the code
+  const reVersion = /"X-CSRFToken".*[a-z].v="([a-f0-9]{40})";/;
+
+  const minified = /^[a-zA-Z$][a-zA-Z$0-9]?$/;
+
+  for (const topLevel in window) {
+    if (minified.test(topLevel)) {
+      // a minified object - check for minified prototype entries
+
+      const topObject = window[topLevel];
+      if (topObject?.prototype) {
+        // the object has a prototype - iterate through the properties of that
+        for (const secLevel in topObject.prototype) {
+          if (minified.test(secLevel)) {
+            // looks like we've found an object of the format "XX.prototype.YY"...
+            const item = topObject.prototype[secLevel];
+
+            if (typeof item === 'function') {
+              // a function - test it against the relevant regular expressions
+              const funcStr = item.toString();
+
+              const match = reVersion.exec(funcStr);
+              if (match) {
+                log.debug(`Found former CURRENT_VERSION in ${topLevel}.prototype.${secLevel}`);
+                params.CURRENT_VERSION = match[1];
+              }
+            }
+          }
+        }
+      } // end 'if .prototype'
+
+      if (Array.isArray(topObject)) {
+        // find all non-zero length arrays containing just numbers
+        if (topObject.length > 0) {
+          let justInts = true;
+          for (let i = 0; i < topObject.length; i++) {
+            if (typeof topObject[i] !== 'number' || topObject[i] !== parseInt(topObject[i])) {
+              justInts = false;
+              break;
+            }
+          }
+          if (justInts) {
+            // current lengths are: 17: ZOOM_TO_LEVEL, 14: TILES_PER_EDGE
+            // however, slightly longer or shorter are a possibility in the future
+
+            if (topObject.length >= 12 && topObject.length <= 18) {
+              // a reasonable array length for tile parameters
+              // need to find two types:
+              // a. portal level limits. decreasing numbers, starting at 8
+              // b. tiles per edge. increasing numbers. current max is 36000, 9000 was the previous value - 18000 is a likely possibility too
+
+              if (topObject[0] === 8) {
+                // check for tile levels
+                let decreasing = true;
+                for (let i = 1; i < topObject.length; i++) {
+                  if (topObject[i - 1] < topObject[i]) {
+                    decreasing = false;
+                    break;
+                  }
+                }
+                if (decreasing) {
+                  params.ZOOM_TO_LEVEL = topObject;
+                }
+              } // end if (topObject[0] == 8)
+
+              // 2015-06-25 - changed to top value of 64000, then to 32000 - allow for them to restore it just in case
+              if (topObject[topObject.length - 1] >= 9000 && topObject[topObject.length - 1] <= 64000) {
+                let increasing = true;
+                for (let i = 1; i < topObject.length; i++) {
+                  if (topObject[i - 1] > topObject[i]) {
+                    increasing = false;
+                    break;
+                  }
+                }
+                if (increasing) {
+                  params.TILES_PER_EDGE = topObject;
+                }
+              } // end if (topObject[topObject.length-1] == 9000) {
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return params;
+};
+
+/**
+ * Finds the parameters in the script of the stock Intel site and keeps them
+ * Throws an error and shows a dialog if it fails to find the version
+ *
+ * @memberof IITC.requests
+ * @private
+ */
+IITC.requests._setup = () => {
+  IITC.requests._stockParams = IITC.requests._extractParams();
+
+  if (IITC.requests._stockParams.CURRENT_VERSION === undefined) {
+    window.dialog({
+      title: 'IITC Broken',
+      html:
+        '<p>IITC failed to extract the required parameters from the intel site</p>' +
+        '<p>This can happen after Niantic update the standard intel site. A fix will be needed from the IITC developers.</p>',
+    });
+
+    log.debug('Discovered parameters');
+    log.debug(JSON.stringify(IITC.requests._stockParams, null, 2));
+
+    throw new Error('Error: IITC failed to extract CURRENT_VERSION string - cannot continue');
+  }
+};
+
+IITC.registerLegacyAliases(IITC.requests, {
+  niantic_params: '_stockParams',
+});
 
 
 })();
@@ -34064,180 +34541,6 @@ IITC.search.QueryResultsView = QueryResultsView;
 })();
 
 
-// *** module: send_request.js ***
-(function () {
-var log = ulog('send_request');
-/**
- * @file This file provides functions for sending AJAX requests to the Ingress API.
- * @module send_request
- */
-
-/**
- * Sends an AJAX POST request to the Ingress API.
- *
- * @function postAjax
- * @param {string} action - The last part of the URL, automatically appended to the Ingress API endpoint.
- * @param {Object} data - JSON data to post. The method is derived automatically from action but may be overridden.
- *                        Expects to be given a Hash. Strings are not supported.
- * @param {Function} successCallback - Function to call on success. See jQuery API docs for available arguments.
- * @param {Function} errorCallback - Function to call on error. Additionally, it is logged if the request failed.
- * @returns {jqXHR} The jQuery wrapped XMLHttpRequest object.
- */
-window.postAjax = function (action, data, successCallback, errorCallback) {
-  // state management functions... perhaps should be outside of this func?
-
-  // var remove = function(data, textStatus, jqXHR) { window.requests.remove(jqXHR); };
-  // var errCnt = function(jqXHR) { window.failedRequestCount++; window.requests.remove(jqXHR); };
-
-  if (window.latestFailedRequestTime && window.latestFailedRequestTime < Date.now() - 120 * 1000) {
-    // no errors in the last two minutes - clear the error count
-    window.failedRequestCount = 0;
-    window.latestFailedRequestTime = undefined;
-  }
-
-  var onError = function (jqXHR, textStatus, errorThrown) {
-    if (textStatus === 'parsererror' && errorThrown instanceof SyntaxError) {
-      window.userLoggedOutPrompt();
-    }
-    window.requests.remove(jqXHR);
-    window.failedRequestCount++;
-
-    window.latestFailedRequestTime = Date.now();
-
-    // pass through to the user error func, if one exists
-    if (errorCallback) {
-      errorCallback(jqXHR, textStatus, errorThrown);
-    }
-  };
-
-  var onSuccess = function (data, textStatus, jqXHR) {
-    window.requests.remove(jqXHR);
-
-    // the Niantic server can return a HTTP success, but the JSON response contains an error. handle that sensibly
-    if (data && data.error && data.error === 'out of date') {
-      window.failedRequestCount++;
-      // let's call the error callback in thos case...
-      if (errorCallback) {
-        errorCallback(jqXHR, textStatus, "data.error == 'out of date'");
-      }
-
-      window.outOfDateUserPrompt();
-    } else {
-      successCallback(data, textStatus, jqXHR);
-    }
-  };
-
-  // we set this flag when we want to block all requests due to having an out of date CURRENT_VERSION
-  if (window.blockOutOfDateRequests) {
-    window.failedRequestCount++;
-    window.latestFailedRequestTime = Date.now();
-
-    // call the error callback, if one exists
-    if (errorCallback) {
-      // NOTE: error called on a setTimeout - as it won't be expected to be synchronous
-      // ensures no recursion issues if the error handler immediately resends the request
-      setTimeout(function () {
-        errorCallback(null, undefined, 'window.blockOutOfDateRequests is set');
-      }, 10);
-    }
-    return;
-  }
-
-  var versionStr = window.niantic_params.CURRENT_VERSION;
-  var post_data = JSON.stringify($.extend({}, data, { v: versionStr }));
-
-  var result = $.ajax({
-    url: '/r/' + action,
-    type: 'POST',
-    data: post_data,
-    context: data,
-    dataType: 'json',
-    success: [onSuccess],
-    error: [onError],
-    contentType: 'application/json; charset=utf-8',
-    beforeSend: function (req) {
-      req.setRequestHeader('X-CSRFToken', window.readCookie('csrftoken'));
-    },
-  });
-
-  window.requests.add(result);
-
-  return result;
-};
-
-/**
- * Displays a dialog prompt to the user when the IITC version is out of date.
- * Blocks all requests while the dialog is open.
- *
- * @function outOfDateUserPrompt
- */
-window.outOfDateUserPrompt = function () {
-  // we block all requests while the dialog is open.
-  if (!window.blockOutOfDateRequests) {
-    window.blockOutOfDateRequests = true;
-
-    window.dialog({
-      title: 'Reload IITC',
-      html:
-        '<p>IITC is using an outdated version code. This will happen when Niantic updates the standard intel site.</p>' +
-        '<p>You need to reload the page to get the updated changes.</p>' +
-        '<p>If you have just reloaded the page, then an old version of the standard site script is cached somewhere.' +
-        'In this case, try clearing your cache, or waiting 15-30 minutes for the stale data to expire.</p>',
-      buttons: {
-        RELOAD: function () {
-          if (window.isApp && window.app.reloadIITC) {
-            window.app.reloadIITC();
-          } else {
-            window.location.reload();
-          }
-        },
-      },
-      close: function () {
-        delete window.blockOutOfDateRequests;
-      },
-    });
-  }
-};
-
-/**
- * Displays a dialog prompt to the user when they appear to be logged out.
- * Blocks all requests while the dialog is open.
- *
- * @function userLoggedOutPrompt
- */
-window.userLoggedOutPrompt = function () {
-  // Block all requests while the dialog is open.
-  if (!window.blockOutOfDateRequests) {
-    window.blockOutOfDateRequests = true;
-
-    window.dialog({
-      title: 'Log into Intel',
-      html:
-        '<p>You appear to be logged out of Intel.</p>' +
-        '<p>You need to reload the page OR log in using' +
-        ' <a href="/" target="_blank">tab/window</a>.</p>' +
-        '<p>Dismiss this dialog if you have logged back in,' +
-        ' or you think this was a transient issue.</p>',
-      buttons: {
-        RELOAD: function () {
-          if (window.isApp && window.app.reloadIITC) {
-            window.app.reloadIITC();
-          } else {
-            window.location.reload();
-          }
-        },
-      },
-      close: function () {
-        delete window.blockOutOfDateRequests;
-      },
-    });
-  }
-};
-
-
-})();
-
-
 // *** module: sidebar.js ***
 (function () {
 var log = ulog('sidebar');
@@ -34765,11 +35068,11 @@ IITC.statusbar.map = {
         progressPercent: mapStatus?.progress !== undefined && mapStatus.progress !== -1 ? Math.floor(mapStatus.progress * 100) : null,
       },
       requests: {
-        active: window.activeRequests.length,
-        failed: window.failedRequestCount,
+        active: IITC.requests._active.length,
+        failed: IITC.requests._failedCount,
         // Pre-calculate boolean flags for conditional rendering
-        hasActive: window.activeRequests.length > 0,
-        hasFailed: window.failedRequestCount > 0,
+        hasActive: IITC.requests._active.length > 0,
+        hasFailed: IITC.requests._failedCount > 0,
       },
     };
   },

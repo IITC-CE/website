@@ -2,7 +2,7 @@
 // @author         johnd0e
 // @name           IITC plugin: Privacy view on Intel
 // @category       Misc
-// @version        1.2.4.20261215.101317
+// @version        1.2.4.20261220.121047
 // @description    Hide info from intel which shouldn't leak to players of the other faction.
 // @id             privacy-view
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-15-101317';
+plugin_info.dateTimeVersion = '2026-12-20-121047';
 plugin_info.pluginId = 'privacy-view';
 //END PLUGIN AUTHORS NOTE
 
@@ -76,7 +76,7 @@ privacyView.toggle = () => {
       // messages that arrived while the chat was hidden are not rendered yet
       const tab = IITC.chat.getActive();
       if (tab) IITC.chat.chooseTab(tab);
-      window.startRefreshTimeout(0.1 * 1000);
+      IITC.chat.scheduleRefresh(0.1 * 1000);
     }
   }
 };
