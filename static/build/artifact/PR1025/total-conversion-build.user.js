@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         jonatkins
 // @name           IITC: Ingress intel map total conversion
-// @version        0.43.2.20261222.142654
+// @version        0.43.2.20261222.201057
 // @description    Total conversion for the ingress intel map.
 // @run-at         document-end
 // @id             total-conversion-build
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'test';
-plugin_info.dateTimeVersion = '2026-12-22-142654';
+plugin_info.dateTimeVersion = '2026-12-22-201057';
 plugin_info.pluginId = 'total-conversion-build';
 //END PLUGIN AUTHORS NOTE
 
@@ -228,7 +228,7 @@ window.script_info.changelog = [
 if (document.documentElement.getAttribute('itemscope') !== null) {
   throw new Error('Ingress Intel Website is down, not a userscript issue.');
 }
-window.iitcBuildDate = '2026-12-22-142654';
+window.iitcBuildDate = '2026-12-22-201057';
 
 // disable vanilla JS
 window.onload = function () {};
@@ -2488,7 +2488,7 @@ function updateControlBarZIndex() {
  * @function boot
  */
 function boot() {
-  log.log('loading done, booting. Built: ' + '2026-12-22-142654');
+  log.log('loading done, booting. Built: ' + '2026-12-22-201057');
   if (window.deviceID) {
     log.log('Your device ID: ' + window.deviceID);
   }
@@ -24246,8 +24246,6 @@ IITC.map.Renderer.prototype.startRenderPass = function (bounds) {
   this.seenPortalsGuid = {};
   this.seenLinksGuid = {};
   this.seenFieldsGuid = {};
-  // newest timestamp of the placeholders made in this pass, by portal guid and team
-  this.seenPlaceholders = new Map();
 
   // we pad the bounds used for clearing a litle bit, as entities are sometimes returned outside of their specified tile boundaries
   // this will just avoid a few entity removals at start of render when they'll just be added again
@@ -24533,12 +24531,6 @@ IITC.map.Renderer.prototype.createPlaceholderPortalEntity = function (guid, latE
 
   // zero will mean any other source of portal data will have a higher timestamp
   timestamp = timestamp || 0;
-
-  // links and fields share their ends, and every tile they cross sends them again: a placeholder already
-  // made in this pass for the same team and data at least as recent brings nothing new
-  const key = `${guid}|${team}`;
-  if (this.seenPlaceholders.get(key) >= timestamp && guid in window.portals) return;
-  this.seenPlaceholders.set(key, timestamp);
 
   const ent = [
     guid, // ent[0] = guid
