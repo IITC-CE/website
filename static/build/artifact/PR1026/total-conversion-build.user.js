@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         jonatkins
 // @name           IITC: Ingress intel map total conversion
-// @version        0.43.2.20261222.185316
+// @version        0.43.2.20261222.193035
 // @description    Total conversion for the ingress intel map.
 // @run-at         document-end
 // @id             total-conversion-build
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'test';
-plugin_info.dateTimeVersion = '2026-12-22-185316';
+plugin_info.dateTimeVersion = '2026-12-22-193035';
 plugin_info.pluginId = 'total-conversion-build';
 //END PLUGIN AUTHORS NOTE
 
@@ -228,7 +228,7 @@ window.script_info.changelog = [
 if (document.documentElement.getAttribute('itemscope') !== null) {
   throw new Error('Ingress Intel Website is down, not a userscript issue.');
 }
-window.iitcBuildDate = '2026-12-22-185316';
+window.iitcBuildDate = '2026-12-22-193035';
 
 // disable vanilla JS
 window.onload = function () {};
@@ -2488,7 +2488,7 @@ function updateControlBarZIndex() {
  * @function boot
  */
 function boot() {
-  log.log('loading done, booting. Built: ' + '2026-12-22-185316');
+  log.log('loading done, booting. Built: ' + '2026-12-22-193035');
   if (window.deviceID) {
     log.log('Your device ID: ' + window.deviceID);
   }
@@ -21141,25 +21141,27 @@ const messageTransformFunctions = [
       markup[2][1].plain === ' is under attack by ' &&
       markup[3][0] === 'PLAYER'
     ) {
-      return [markup[3], ['TEXT', {plain: ' attacks your Portal '}], markup[1]];
+      return [markup[3], ['TEXT', { plain: ' attacks your Portal ' }], markup[1]];
     }
-    if (markup.length === 4 &&
-        markup[0][1].plain === 'Your Portal ' &&
-        markup[1][0] === 'PORTAL' &&
-        markup[2][1].plain === ' neutralized by ' &&
-        markup[3][0] === 'PLAYER'
+    if (
+      markup.length === 4 &&
+      markup[0][1].plain === 'Your Portal ' &&
+      markup[1][0] === 'PORTAL' &&
+      markup[2][1].plain === ' neutralized by ' &&
+      markup[3][0] === 'PLAYER'
     ) {
-      return [markup[3], ['TEXT', {plain: ' neutralized your Portal '}], markup[1]];
+      return [markup[3], ['TEXT', { plain: ' neutralized your Portal ' }], markup[1]];
     }
-    if (markup.length === 6 &&
-        markup[0][1].plain === 'Your Link ' &&
-        markup[1][0] === 'PORTAL' &&
-        markup[2][1].plain === ' to ' &&
-        markup[3][0] === 'PORTAL' &&
-        markup[4][1].plain === ' destroyed by ' &&
-        markup[5][0] === 'PLAYER'
+    if (
+      markup.length === 6 &&
+      markup[0][1].plain === 'Your Link ' &&
+      markup[1][0] === 'PORTAL' &&
+      markup[2][1].plain === ' to ' &&
+      markup[3][0] === 'PORTAL' &&
+      markup[4][1].plain === ' destroyed by ' &&
+      markup[5][0] === 'PLAYER'
     ) {
-      return [markup[5], ['TEXT', {plain: ' destroyed your Link '}], markup[1], markup[2], markup[3]];
+      return [markup[5], ['TEXT', { plain: ' destroyed your Link ' }], markup[1], markup[2], markup[3]];
     }
     return markup;
   },
