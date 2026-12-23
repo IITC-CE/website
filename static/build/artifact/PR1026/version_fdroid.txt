@@ -1,2 +1,0 @@
-versionName=0.43.2-test-2026.12.22-19:30
-versionCode=1797967789
