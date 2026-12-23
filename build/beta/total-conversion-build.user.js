@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         jonatkins
 // @name           IITC: Ingress intel map total conversion
-// @version        0.43.2.20261220.121047
+// @version        0.43.2.20261223.105849
 // @description    Total conversion for the ingress intel map.
 // @run-at         document-end
 // @id             total-conversion-build
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-20-121047';
+plugin_info.dateTimeVersion = '2026-12-23-105849';
 plugin_info.pluginId = 'total-conversion-build';
 //END PLUGIN AUTHORS NOTE
 
@@ -228,7 +228,7 @@ window.script_info.changelog = [
 if (document.documentElement.getAttribute('itemscope') !== null) {
   throw new Error('Ingress Intel Website is down, not a userscript issue.');
 }
-window.iitcBuildDate = '2026-12-20-121047';
+window.iitcBuildDate = '2026-12-23-105849';
 
 // disable vanilla JS
 window.onload = function () {};
@@ -2488,7 +2488,7 @@ function updateControlBarZIndex() {
  * @function boot
  */
 function boot() {
-  log.log('loading done, booting. Built: ' + '2026-12-20-121047');
+  log.log('loading done, booting. Built: ' + '2026-12-23-105849');
   if (window.deviceID) {
     log.log('Your device ID: ' + window.deviceID);
   }
@@ -21124,6 +21124,44 @@ const messageTransformFunctions = [
     ) {
       markup[4][1].team = markup[3][1].team;
       markup.splice(3, 1);
+    }
+    return markup;
+  },
+  // Replace passive voice with active voice, so that the player name moves to the first position
+  // (and is therefore skipped in the next transform function)
+  // * "Your Portal <portal> is under attack by <player>" becomes "<player> attacks your Portal <portal>"
+  // * "Your Portal <portal> neutralized by <player>" becomes "<player> neutralized your Portal <portal>"
+  // * "Your Link <portal> to <portal> destroyed by <player>" becomes "<player> destroyed your Link <portal> to <portal>"
+  (data) => {
+    const markup = data.markup;
+    if (
+      markup.length === 4 &&
+      markup[0][1].plain === 'Your Portal ' &&
+      markup[1][0] === 'PORTAL' &&
+      markup[2][1].plain === ' is under attack by ' &&
+      markup[3][0] === 'PLAYER'
+    ) {
+      return [markup[3], ['TEXT', { plain: ' attacks your Portal ' }], markup[1]];
+    }
+    if (
+      markup.length === 4 &&
+      markup[0][1].plain === 'Your Portal ' &&
+      markup[1][0] === 'PORTAL' &&
+      markup[2][1].plain === ' neutralized by ' &&
+      markup[3][0] === 'PLAYER'
+    ) {
+      return [markup[3], ['TEXT', { plain: ' neutralized your Portal ' }], markup[1]];
+    }
+    if (
+      markup.length === 6 &&
+      markup[0][1].plain === 'Your Link ' &&
+      markup[1][0] === 'PORTAL' &&
+      markup[2][1].plain === ' to ' &&
+      markup[3][0] === 'PORTAL' &&
+      markup[4][1].plain === ' destroyed by ' &&
+      markup[5][0] === 'PLAYER'
+    ) {
+      return [markup[5], ['TEXT', { plain: ' destroyed your Link ' }], markup[1], markup[2], markup[3]];
     }
     return markup;
   },
