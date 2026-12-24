@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         jonatkins
 // @name           IITC: Ingress intel map total conversion
-// @version        0.43.2.20261223.105849
+// @version        0.43.2.20261224.085723
 // @description    Total conversion for the ingress intel map.
 // @run-at         document-end
 // @id             total-conversion-build
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-23-105849';
+plugin_info.dateTimeVersion = '2026-12-24-085723';
 plugin_info.pluginId = 'total-conversion-build';
 //END PLUGIN AUTHORS NOTE
 
@@ -228,7 +228,7 @@ window.script_info.changelog = [
 if (document.documentElement.getAttribute('itemscope') !== null) {
   throw new Error('Ingress Intel Website is down, not a userscript issue.');
 }
-window.iitcBuildDate = '2026-12-23-105849';
+window.iitcBuildDate = '2026-12-24-085723';
 
 // disable vanilla JS
 window.onload = function () {};
@@ -2488,7 +2488,7 @@ function updateControlBarZIndex() {
  * @function boot
  */
 function boot() {
-  log.log('loading done, booting. Built: ' + '2026-12-23-105849');
+  log.log('loading done, booting. Built: ' + '2026-12-24-085723');
   if (window.deviceID) {
     log.log('Your device ID: ' + window.deviceID);
   }
@@ -21258,6 +21258,11 @@ function renderMsgCell(msg, classNames) {
   return fillTemplate(IITC.comm.msgCellTemplate, { class_names: classNames, msg: msg });
 }
 
+const MACHINA_DECORATED =
+  '\u005f\u0336\u0331\u030d\u005f\u0334\u0333\u0349\u0306\u0308\u0301\u004d\u0337\u0354\u0324\u0352\u0104\u0337\u030d\u0043\u0334' +
+  '\u033c\u0315\u0345\u0048\u0336\u0339\u0355\u033c\u033e\u1e2c\u0335\u0307\u033e\u0313\u004e\u0335\u033a\u0355\u0352\u0300\u030d' +
+  '\u00c4\u0334\u031e\u0330\u0301\u005f\u0334\u0326\u0300\u0346\u0313\u005f\u0337\u0323\u0308\u0301';
+
 /**
  * Renders a row for a chat message including time, nickname, and message cells.
  *
@@ -21270,7 +21275,9 @@ function renderMsgRow(data) {
   const timeCell = IITC.comm.renderTimeCell(data.time, timeClass);
 
   const nickClasses = ['nickname'];
-  if (window.TEAM_TO_CSS[data.player.team]) {
+  if (data.player.name === MACHINA_DECORATED) {
+    nickClasses.push('mac');
+  } else if (window.TEAM_TO_CSS[data.player.team]) {
     nickClasses.push(window.TEAM_TO_CSS[data.player.team]);
   }
 
