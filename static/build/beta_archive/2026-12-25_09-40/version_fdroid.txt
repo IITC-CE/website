@@ -1,0 +1,2 @@
+versionName=0.43.2-beta-2026.12.25-09:40
+versionCode=1798191619
