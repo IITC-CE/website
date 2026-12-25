@@ -1,2 +1,2 @@
-versionName=0.43.2-beta-2026.12.24-08:57
-versionCode=1798102609
+versionName=0.43.2-beta-2026.12.25-09:40
+versionCode=1798191619
