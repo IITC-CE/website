@@ -2,7 +2,7 @@
 // @author         ZasoGD
 // @name           IITC plugin: Bookmarks for maps and portals
 // @category       Controls
-// @version        0.5.0.20261225.094048
+// @version        0.5.0.20261226.120601
 // @description    Save your favorite Maps and Portals and move the intel map with a click. Works with sync. Supports Multi-Project-Extension
 // @id             bookmarks
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-25-094048';
+plugin_info.dateTimeVersion = '2026-12-26-120601';
 plugin_info.pluginId = 'bookmarks';
 //END PLUGIN AUTHORS NOTE
 
@@ -103,6 +103,8 @@ window.plugin.bookmarks.starLayers = {};
 window.plugin.bookmarks.starLayerGroup = null;
 
 window.plugin.bookmarks.isSmart = undefined;
+// the element of the bookmarks box
+window.plugin.bookmarks.box = null;
 
 /** *******************************************************************************************************************/
 
@@ -203,14 +205,10 @@ window.plugin.bookmarks.createStorage = function () {
 };
 
 window.plugin.bookmarks.refreshBkmrks = function () {
-  $('#bkmrk_maps > ul, #bkmrk_portals > ul').remove();
-
   window.plugin.bookmarks.loadStorage();
-  window.plugin.bookmarks.loadList('maps');
-  window.plugin.bookmarks.loadList('portals');
-
+  // a closed pane draws the lists when it opens
+  if (window.plugin.bookmarks.box?.isConnected) window.plugin.bookmarks.drawLists();
   window.plugin.bookmarks.updateStarPortal();
-  window.plugin.bookmarks.makeListsSortable();
   // the options page lists the folders
   IITC.options.refresh('bookmarks');
 };
@@ -229,7 +227,7 @@ window.plugin.bookmarks.switchStatusBkmrksBox = function (status) {
     }
   }
 
-  $('#bookmarksBox').css('height', newStatus === 1 ? 'auto' : '0');
+  $(window.plugin.bookmarks.box).css('height', newStatus === 1 ? 'auto' : '0');
   window.plugin.bookmarks.updateBoxButton(newStatus === 1);
 
   window.plugin.bookmarks.statusBox['show'] = newStatus;
@@ -268,16 +266,17 @@ window.plugin.bookmarks.updateBoxButton = function (boxShown) {
   if (!container) return;
   container.style.display = boxShown ? 'none' : '';
   container.querySelector('a').accessKey = boxShown ? '' : 'v';
-  const minimize = document.getElementById('bookmarksMin');
+  const minimize = window.plugin.bookmarks.box.querySelector('#bookmarksMin');
   if (minimize) {
     minimize.accessKey = boxShown ? 'v' : '';
     minimize.dataset.popover = 'Minimize [v]';
   }
 };
 
-window.plugin.bookmarks.onPaneChanged = function (pane) {
-  if (pane === 'plugin-bookmarks') $('#bookmarksBox').css('display', '');
-  else $('#bookmarksBox').css('display', 'none');
+window.plugin.bookmarks.renderPane = function () {
+  window.plugin.bookmarks.drawLists();
+  window.plugin.bookmarks.updateStarPortal();
+  return window.plugin.bookmarks.box;
 };
 
 // Switch list (maps/portals)
@@ -285,12 +284,13 @@ window.plugin.bookmarks.switchPageBkmrksBox = function (elem, page) {
   window.plugin.bookmarks.statusBox.page = page;
   window.plugin.bookmarks.saveStorageBox();
 
-  $('h5').removeClass('current');
+  const box = $(window.plugin.bookmarks.box);
+  box.find('h5').removeClass('current');
   $(elem).addClass('current');
 
   var sectList = '#' + $(elem).attr('class').replace(' current', '');
-  $('#bookmarksBox .bookmarkList').removeClass('current');
-  $(sectList).addClass('current');
+  box.find('.bookmarkList').removeClass('current');
+  box.find(sectList).addClass('current');
 };
 
 // Switch the status folder to open/close (in the localStorage)
@@ -313,6 +313,14 @@ window.plugin.bookmarks.openFolder = function (elem) {
   IITC.hooks.fire('pluginBkmrksEdit', { target: 'folder', action: newFlag ? 'open' : 'close', id: ID });
 };
 
+// Draw the lists of maps and portals anew
+window.plugin.bookmarks.drawLists = function () {
+  $(window.plugin.bookmarks.box).find('.bookmarkList > ul').remove();
+  window.plugin.bookmarks.loadList('maps');
+  window.plugin.bookmarks.loadList('portals');
+  window.plugin.bookmarks.makeListsSortable();
+};
+
 // Load the HTML bookmarks
 window.plugin.bookmarks.loadList = function (typeList) {
   var element = '';
@@ -321,7 +329,7 @@ window.plugin.bookmarks.loadList = function (typeList) {
   var returnToMap = '';
 
   if (window.plugin.bookmarks.isSmart) {
-    returnToMap = "window.show('map');";
+    returnToMap = "IITC.panes.show('map');";
   }
 
   // For each folder
@@ -392,7 +400,9 @@ window.plugin.bookmarks.loadList = function (typeList) {
   element = '<ul>' + element + '</ul>';
 
   // Append all folders and bookmarks
-  $('#bkmrk_' + typeList).append(element);
+  $(window.plugin.bookmarks.box)
+    .find('#bkmrk_' + typeList)
+    .append(element);
 };
 
 /** *************************************************************************************************************************************************************/
@@ -447,13 +457,14 @@ window.plugin.bookmarks.onPortalSelected = function () {
 window.plugin.bookmarks.updateStarPortal = function () {
   var guid = window.selectedPortal;
   $('.bkmrksStar').removeClass('favorite');
-  $('.bkmrk a.bookmarksLink.selected').removeClass('selected');
+  const box = $(window.plugin.bookmarks.box);
+  box.find('.bkmrk a.bookmarksLink.selected').removeClass('selected');
 
   // If current portal is into bookmarks: select bookmark portal from portals list and select the star
   if (localStorage[window.plugin.bookmarks.KEY_STORAGE].search(guid) !== -1) {
     var bkmrkData = window.plugin.bookmarks.findByGuid(guid);
     if (bkmrkData) {
-      $('.bkmrk#' + bkmrkData['id_bookmark'] + ' a.bookmarksLink').addClass('selected');
+      box.find('.bkmrk#' + bkmrkData['id_bookmark'] + ' a.bookmarksLink').addClass('selected');
       $('.bkmrksStar').addClass('favorite');
     }
   }
@@ -468,7 +479,9 @@ window.plugin.bookmarks.switchStarPortal = function (guid) {
   if (bkmrkData) {
     var list = window.plugin.bookmarks.currentProject['portals'];
     delete list[bkmrkData['id_folder']]['bkmrk'][bkmrkData['id_bookmark']];
-    $('.bkmrk#' + bkmrkData['id_bookmark'] + '').remove();
+    $(window.plugin.bookmarks.box)
+      .find('.bkmrk#' + bkmrkData['id_bookmark'])
+      .remove();
 
     window.plugin.bookmarks.saveStorage();
     window.plugin.bookmarks.updateStarPortal();
@@ -568,10 +581,10 @@ window.plugin.bookmarks.addElement = function (elem, type) {
   var typeList = $(elem).parent().parent('div').attr('id');
 
   // Get the label | Convert some characters | Set the input (empty)
-  var input = `#${typeList} .addForm input`;
-  var label = $(input).val();
+  const input = $(window.plugin.bookmarks.box).find(`#${typeList} .addForm input`);
+  var label = input.val();
   label = window.plugin.bookmarks.escapeHtml(label);
-  $(input).val('');
+  input.val('');
 
   // Add a map
   if (type === 'map') {
@@ -633,11 +646,11 @@ window.plugin.bookmarks.removeElement = function (elem, type) {
 };
 
 window.plugin.bookmarks.deleteMode = function () {
-  $('#bookmarksBox').removeClass('moveMode').toggleClass('deleteMode');
+  $(window.plugin.bookmarks.box).removeClass('moveMode').toggleClass('deleteMode');
 };
 
 window.plugin.bookmarks.moveMode = function () {
-  $('#bookmarksBox').removeClass('deleteMode').toggleClass('moveMode');
+  $(window.plugin.bookmarks.box).removeClass('deleteMode').toggleClass('moveMode');
 };
 
 window.plugin.bookmarks.mobileSortIDb = '';
@@ -732,9 +745,10 @@ window.plugin.bookmarks.onSearchResultSelected = function (result, event) {
 // Saved the new sort of the folders (in the localStorage)
 window.plugin.bookmarks.sortFolder = function (typeList) {
   var keyType = typeList.replace('bkmrk_', '');
+  const box = $(window.plugin.bookmarks.box);
 
   var newArr = {};
-  $(`#${typeList} li.bookmarkFolder`).each(function () {
+  box.find(`#${typeList} li.bookmarkFolder`).each(function () {
     var idFold = $(this).attr('id');
     newArr[idFold] = window.plugin.bookmarks.currentProject[keyType][idFold];
   });
@@ -748,15 +762,16 @@ window.plugin.bookmarks.sortFolder = function (typeList) {
 // Saved the new sort of the bookmarks (in the localStorage)
 window.plugin.bookmarks.sortBookmark = function (typeList) {
   var keyType = typeList.replace('bkmrk_', '');
+  const box = $(window.plugin.bookmarks.box);
   var newArr = {};
 
-  $(`#${typeList} li.bookmarkFolder`).each(function () {
+  box.find(`#${typeList} li.bookmarkFolder`).each(function () {
     var idFold = $(this).attr('id');
     newArr[idFold] = window.plugin.bookmarks.currentProject[keyType][idFold];
     newArr[idFold].bkmrk = {};
   });
 
-  $(`#${typeList} li.bkmrk`).each(function () {
+  box.find(`#${typeList} li.bkmrk`).each(function () {
     window.plugin.bookmarks.loadStorage();
 
     var idFold = $(this).parent().parent('li').attr('id');
@@ -780,16 +795,20 @@ window.plugin.bookmarks.sortBookmark = function (typeList) {
 // the sortable lists of the folders drawn last
 let sortables = [];
 
+window.plugin.bookmarks.destroySortables = function () {
+  for (const sortable of sortables) sortable.destroy();
+  sortables = [];
+};
+
 /**
  * Lets the folders, and the bookmarks within and between them, be put in order by dragging
  */
 window.plugin.bookmarks.makeListsSortable = function () {
-  for (const sortable of sortables) sortable.destroy();
-  sortables = [];
+  window.plugin.bookmarks.destroySortables();
   // on a touch screen an item is pressed for a while before it moves, so that the list still scrolls
   const options = { ghostClass: 'sortable-placeholder', animation: 100, delay: 200, delayOnTouchOnly: true };
 
-  for (const list of document.querySelectorAll('.bookmarkList')) {
+  for (const list of window.plugin.bookmarks.box.querySelectorAll('.bookmarkList')) {
     const folders = list.querySelector(':scope > ul');
     sortables.push(
       new Sortable(folders, {
@@ -892,13 +911,13 @@ window.plugin.bookmarks.optBox = function (command) {
   if (!window.isApp) {
     switch (command) {
       case 'save':
-        var boxX = parseInt($('#bookmarksBox').css('top'));
-        var boxY = parseInt($('#bookmarksBox').css('left'));
+        var boxX = parseInt($(window.plugin.bookmarks.box).css('top'));
+        var boxY = parseInt($(window.plugin.bookmarks.box).css('left'));
         window.plugin.bookmarks.statusBox.pos = { x: boxX, y: boxY };
         window.plugin.bookmarks.saveStorageBox();
         return 'Position saved';
       case 'reset':
-        $('#bookmarksBox').css({ top: 100, left: 100 });
+        $(window.plugin.bookmarks.box).css({ top: 100, left: 100 });
         window.plugin.bookmarks.optBox('save');
         return 'Position reset';
     }
@@ -973,6 +992,9 @@ window.plugin.bookmarks.renameFolder = async (type, idFold) => {
   return 'Renamed';
 };
 
+// on a smartphone the box fills a pane of the app
+const hasMovableBox = () => !window.isApp && !window.plugin.bookmarks.isSmart;
+
 window.plugin.bookmarks.registerOptions = () => {
   IITC.options.register('bookmarks', {
     title: 'Bookmarks',
@@ -1004,13 +1026,13 @@ window.plugin.bookmarks.registerOptions = () => {
         over: () => window.plugin.bookmarks.folders(),
         blocks: [{ type: 'action', title: 'Rename', action: (folder) => window.plugin.bookmarks.renameFolder(folder.type, folder.folderId) }],
       },
-      { type: 'heading', title: 'Bookmarks box', visible: () => !window.isApp },
+      { type: 'heading', title: 'Bookmarks box', visible: hasMovableBox },
       {
         type: 'action',
         title: 'Box position',
         description: 'Keeps the box where it is now',
         button: 'Save',
-        visible: () => !window.isApp,
+        visible: hasMovableBox,
         action: () => window.plugin.bookmarks.optBox('save'),
       },
       {
@@ -1018,7 +1040,7 @@ window.plugin.bookmarks.registerOptions = () => {
         title: 'Default box position',
         description: 'Moves the box back to the top left corner',
         button: 'Reset',
-        visible: () => !window.isApp,
+        visible: hasMovableBox,
         action: () => window.plugin.bookmarks.optBox('reset'),
       },
       { type: 'heading', title: 'Danger zone' },
@@ -1081,7 +1103,7 @@ window.plugin.bookmarks.draw = function (view) {
     if ($('#bkmrkClearSelection').prop('checked')) $('#bkmrksAutoDrawer a.bkmrk.selected').removeClass('selected');
 
     if (window.plugin.bookmarks.isSmart) {
-      window.show('map');
+      IITC.panes.show('map');
     }
 
     // Shown the layer if it is hidden
@@ -1647,20 +1669,24 @@ var setup = function () {
   window.plugin.bookmarks.setupContent();
   window.plugin.bookmarks.setupCSS();
 
+  const box = $(window.plugin.bookmarks.htmlBkmrksBox);
+  window.plugin.bookmarks.box = box[0];
   if (!window.plugin.bookmarks.isSmart) {
-    $('body').append(window.plugin.bookmarks.htmlBkmrksBox);
+    box.appendTo(document.body);
     window.plugin.bookmarks.addBoxButton();
-    $('#bookmarksBox').draggable({ handle: '.handle', containment: 'window' });
-    $(
-      '#bookmarksBox #bookmarksMin , #bookmarksBox ul li, #bookmarksBox ul li a, #bookmarksBox ul li a span, #bookmarksBox h5, #bookmarksBox .addForm a'
-    ).disableSelection();
-    $('#bookmarksBox').css({ top: window.plugin.bookmarks.statusBox.pos.x, left: window.plugin.bookmarks.statusBox.pos.y });
-  } else {
-    $('body').append(window.plugin.bookmarks.htmlBkmrksBox);
-    $('#bookmarksBox').css('display', 'none');
-
-    if (window.useAppPanes()) window.app.addPane('plugin-bookmarks', 'Bookmarks', 'bookmark');
-    IITC.hooks.on('paneChanged', window.plugin.bookmarks.onPaneChanged);
+    box.draggable({ handle: '.handle', containment: 'window' });
+    box.find('#bookmarksMin, ul li, ul li a, ul li a span, h5, .addForm a').disableSelection();
+    box.css({ top: window.plugin.bookmarks.statusBox.pos.x, left: window.plugin.bookmarks.statusBox.pos.y });
+    window.plugin.bookmarks.drawLists();
+  } else if (window.useAppPanes()) {
+    IITC.panes.add({
+      id: 'plugin-bookmarks',
+      label: 'Bookmarks',
+      icon: 'bookmark',
+      render: window.plugin.bookmarks.renderPane,
+      // a drop after this would save a list that is out of date
+      onHide: window.plugin.bookmarks.destroySortables,
+    });
   }
   IITC.toolbox.addButton({
     label: 'Auto draw',
@@ -1670,19 +1696,15 @@ var setup = function () {
   });
 
   if (window.plugin.bookmarks.isSmart) {
-    // $('#bookmarksBox #topBar').prepend(window.plugin.bookmarks.htmlCallSetBox+window.plugin.bookmarks.htmlCalldrawBox); // work in progress
-    $('#bookmarksBox #topBar').append(window.plugin.bookmarks.htmlMoveBtn);
+    // box.find('#topBar').prepend(window.plugin.bookmarks.htmlCallSetBox+window.plugin.bookmarks.htmlCalldrawBox); // work in progress
+    box.find('#topBar').append(window.plugin.bookmarks.htmlMoveBtn);
   }
-
-  window.plugin.bookmarks.loadList('maps');
-  window.plugin.bookmarks.loadList('portals');
-  window.plugin.bookmarks.makeListsSortable();
 
   if (window.plugin.bookmarks.statusBox['show'] === 0) {
     window.plugin.bookmarks.switchStatusBkmrksBox(0);
   }
   if (window.plugin.bookmarks.statusBox['page'] === 1) {
-    $('#bookmarksBox h5.bkmrk_portals').trigger('click');
+    box.find('h5.bkmrk_portals').trigger('click');
   }
 
   IITC.hooks.on('portalSelected', window.plugin.bookmarks.onPortalSelected);
@@ -1715,7 +1737,7 @@ var setup = function () {
 // moved setupCSS to the end to improve readability of built script
 window.plugin.bookmarks.setupCSS = function () {
   $('<style>').prop('type', 'text/css').html('\
-#bookmarksBox :not(iitc-icon){text-indent:0;box-sizing:border-box;width:auto;height:auto;margin:0;padding:0;font-family:Verdana,Geneva,sans-serif;font-size:13px;line-height:20px;text-decoration:none;display:block}#bookmarksBox{z-index:4001;width:231px;height:auto;display:block;top:100px;left:100px;overflow:hidden;position:absolute!important}#bookmarksBox .addForm,#bookmarksBox #bookmarksTypeBar,#bookmarksBox h5{color:#fff;height:28px;font-size:14px;overflow:hidden}#bookmarksBox #topBar{height:15px!important}#bookmarksBox #topBar *{float:left!important;height:14px!important}#bookmarksBox .handle{text-align:center;color:#fff;cursor:move;width:80%;line-height:6px}#bookmarksBox #topBar .btn{cursor:pointer;color:#20a8b1;text-align:center;width:10%;font-size:18px;font-weight:700;line-height:13px;display:block}#bookmarksBox #topBar #bookmarksDel{text-indent:-999px;background:#b42e2e;overflow:hidden}#bookmarksBox #topBar #bookmarksMin:hover{color:#ffce00}#bookmarksBox #bookmarksTypeBar{clear:both}#bookmarksBox h5{text-align:center;color:#788;width:50%;padding:4px 0 23px;height:93px!important}#bookmarksBox h5.current{cursor:default;background:0;color:#fff!important}#bookmarksBox h5:hover{color:#ffce00;background:0 0}#bookmarksBox #topBar,#bookmarksBox .addForm,#bookmarksBox #bookmarksTypeBar,#bookmarksBox .bookmarkList li.bookmarksEmpty,#bookmarksBox .bookmarkList li.bkmrk a,#bookmarksBox .bookmarkList li.bkmrk:hover{background-color:#08304ed9}#bookmarksBox h5,#bookmarksBox .bookmarkList li.bkmrk:hover .bookmarksLink,#bookmarksBox .addForm *{background:#0000004d}#bookmarksBox .addForm *{float:left;display:block;height:28px!important}#bookmarksBox .addForm a{cursor:pointer;color:#20a8b1;text-align:center;width:35%;padding:4px 0 23px;font-size:12px;line-height:20px}#bookmarksBox .addForm a:hover{color:#000;background:#ffce00;text-decoration:none}#bookmarksBox .addForm input{color:#ffce00;height:28px;padding:0 8px 1px;font-size:12px;line-height:12px;font-size:11px!important}#bookmarksBox #bkmrk_portals .addForm input{width:65%}#bookmarksBox #bkmrk_maps .addForm input{width:42%}#bookmarksBox #bkmrk_maps .addForm a{width:29%}#bookmarksBox .addForm input:hover,#bookmarksBox .addForm input:focus{background:#0009;outline:0}#bookmarksBox .bookmarkList>ul{clear:both;color:#fff;max-height:580px;list-style-type:none;overflow:hidden auto}#bookmarksBox .sortable-placeholder{background:#08304e8c;box-shadow:inset 1px 0 #20a8b1}#bookmarksBox .sortable-placeholder>*{visibility:hidden}#bookmarksBox .sortable-drag{border-top-width:1px}#bookmarksBox .bookmarkList{display:none}#bookmarksBox .bookmarkList.current{display:block}#bookmarksBox h5,#bookmarksBox .addForm *,#bookmarksBox ul li.bkmrk,#bookmarksBox ul li.bkmrk a{height:22px}#bookmarksBox h5,#bookmarksBox ul li.bkmrk a{cursor:pointer;float:left;overflow:hidden}#bookmarksBox ul .bookmarksEmpty{text-indent:27px;color:#eee}#bookmarksBox ul .bookmarksRemoveFrom{text-align:center;color:#fff;width:10%}#bookmarksBox .bookmarksRemoveFrom iitc-icon{line-height:18px}#bookmarksBox ul .bookmarksLink{color:#ffce00;width:90%;padding:0 10px 0 8px}#bookmarksBox ul .bookmarksLink.selected{color:#03fe03}#bookmarksBox ul .othersBookmarks .bookmarksLink{width:90%}#bookmarksBox ul .bookmarksLink:hover{color:#03fe03}#bookmarksBox ul .bookmarksRemoveFrom:hover{color:#fff;background:#e22!important}#bookmarksBox,#bookmarksBox *{border:0 solid #20a8b1}#bookmarksBox #topBar,#bookmarksBox ul .bookmarkFolder{border-top-width:1px}#bookmarksBox #topBar,#bookmarksBox #bookmarksTypeBar,#bookmarksBox .addForm,#bookmarksBox ul .bookmarkFolder .folderLabel,#bookmarksBox ul li.bkmrk a{border-bottom-width:1px}#bookmarksBox ul .bookmarkFolder{border-left-width:1px;border-right-width:1px}#bookmarksBox #topBar *,#bookmarksBox #bookmarksTypeBar *,#bookmarksBox .addForm *,#bookmarksBox ul li.bkmrk{border-left-width:1px}#bookmarksBox #topBar,#bookmarksBox #bookmarksTypeBar,#bookmarksBox .addForm,#bookmarksBox ul .bookmarksRemoveFrom{border-right-width:1px}#bookmarksBox ul .bookmarkFolder.othersBookmarks li.bkmrk,#bookmarksBox ul .bookmarkFolder .folderLabel .bookmarksRemoveFrom{border-left-width:0}.portal-list-bookmark iitc-icon{cursor:pointer;margin:-4px -3px -2px;font-size:19px}.bkmrksStar iitc-icon{float:left;min-width:var(--icon-target-size,24px);min-height:var(--icon-target-size,24px);justify-content:center;align-items:center;margin:0 0 0 2px;display:inline-flex}.bkmrksStar iitc-icon,.bkmrksStar.favorite:focus iitc-icon{color:var(--color-none)}.bkmrksStar:focus iitc-icon,.bkmrksStar.favorite iitc-icon,.portal-list-bookmark.favorite iitc-icon{color:var(--color-primary)}body.icons-unavailable .bkmrksStar iitc-icon:before,body.icons-unavailable .portal-list-bookmark iitc-icon:before{content:"☆"}body.icons-unavailable .bkmrksStar.favorite iitc-icon:before,body.icons-unavailable .portal-list-bookmark.favorite iitc-icon:before{content:"★"}#bookmarksBox .bookmarkList .bookmarkFolder{background:#083a4eb3;height:auto;margin-top:-1px;overflow:hidden}#bookmarksBox .bookmarkList ul li.sortable-placeholder{background:#083a4ee6;box-shadow:inset -1px 0 #20a8b1,inset 1px 0 #20a8b1,0 -1px #20a8b1}#bookmarksBox .bookmarkList .bkmrk.sortable-drag{border-right-width:1px;border-left-width:1px!important}#bookmarksBox .bookmarkList ul li ul li.sortable-placeholder{height:23px;box-shadow:inset 0 -1px #20a8b1,inset 1px 0 #20a8b1}#bookmarksBox .bookmarkList ul li.bookmarkFolder.sortable-drag,#bookmarksBox .bookmarkList ul li.othersBookmarks ul li.sortable-placeholder{box-shadow:inset 0 -1px #20a8b1}#bookmarksBox #topBar #bookmarksDel,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel:hover .bookmarksRemoveFrom,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel:hover .bookmarksAnchor{border-bottom-width:1px}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor span,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span,#bookmarksBox .bookmarkList .triangle{width:0;height:0}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel{cursor:pointer;text-indent:0;background:#069;height:25px;overflow:visible}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>*{float:left;height:25px}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor{color:#fff;width:90%;line-height:25px}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor span{float:left;border-width:5px 0 5px 7px;border-color:#0000 #0000 #0000 #fff;margin:7px 7px 0 6px}#bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel .bookmarksAnchor span{border-width:7px 5px 0;border-color:#fff #0000 #0000;margin:9px 5px 0}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span{border-width:0 12px 10px 0;border-color:#0000 #20a8b1 #0000 #0000;margin:-20px 0 0;display:none;position:relative;top:21px;left:219px}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span{border-width:0 10px 9px 0;border-color:#0000 #069 #0000 #0000;top:18px;left:0}#bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel>span,#bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel>span>span{display:none}#bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel:hover>span>span{border-color:#0000 #036 #0000 #0000}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel:hover .bookmarksAnchor{background:#036}#bookmarksBox .bookmarkList .bookmarkFolder ul{margin-left:10%;display:none}#bookmarksBox .bookmarkList .bookmarkFolder.open ul{min-height:22px;display:block}#bookmarksBox .bookmarkFolder.othersBookmarks ul{margin-left:0}#bookmarksBox .bookmarksRemoveFrom{display:none!important}#bookmarksBox.deleteMode .bookmarksRemoveFrom{display:block!important}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor,#bookmarksBox ul .bookmarksLink,#bookmarksBox ul .othersBookmarks .bookmarksLink{width:100%!important}#bookmarksBox.deleteMode .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor,#bookmarksBox.deleteMode ul .bookmarksLink,#bookmarksBox.deleteMode ul .othersBookmarks .bookmarksLink{width:90%!important}body.smartphone #bookmarksBox{box-sizing:border-box;width:100%;padding-top:var(--safe-area-inset-top);padding-bottom:var(--safe-area-inset-bottom);padding-left:var(--safe-area-inset-left);padding-right:var(--safe-area-inset-right);background:0 0;border:0;margin:0;position:absolute;overflow:auto;height:100%!important;top:0!important;left:0!important}body.smartphone #bookmarksBox .bookmarkList ul,body.smartphone #bookmarksBox .bookmarkList ul li,body.smartphone #bookmarksBox .bookmarkList.current,body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder.open ul{width:100%!important;display:block!important}body.smartphone #bookmarksBox *{box-shadow:none!important;border-width:0!important}body.smartphone #bookmarksBox #topBar #bookmarksMin,body.smartphone #bookmarksBox #topBar .handle{display:none}body.smartphone #bookmarksBox #bookmarksTypeBar h5{cursor:pointer;text-align:center;float:left;width:50%;padding:7px 0;height:auto!important}body.smartphone #bookmarksBox #bookmarksTypeBar h5.current{cursor:default;color:#fff}body.smartphone #bookmarksBox #bookmarksTypeBar,body.smartphone #bookmarksBox .bookmarkList .addForm{border-bottom:1px solid #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList ul li ul li.bkmrk,body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder .folderLabel{clear:both;height:36px!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder .folderLabel a,body.smartphone #bookmarksBox .bookmarkList ul li ul li.bkmrk a{background:0 0;height:auto;padding:7px 0;box-shadow:inset 0 1px #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder a.bookmarksRemoveFrom,body.smartphone #bookmarksBox .bookmarkList li.bkmrk a.bookmarksRemoveFrom{width:10%;background:0 0!important;box-shadow:inset 0 1px #20a8b1,inset -1px 0 #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder a.bookmarksAnchor,body.smartphone #bookmarksBox .bookmarkList li.bkmrk a.bookmarksLink{text-indent:10px;height:36px;line-height:24px;overflow:hidden}body.smartphone #bookmarksBox .bookmarkList>ul{border-bottom:1px solid #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder.othersBookmarks ul{border-top:5px solid #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder,body.smartphone #bookmarksBox .bookmarkList li.bkmrk{box-shadow:inset 0 1px #20a8b1,1px 0 #20a8b1,-1px 1px #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList>ul{max-height:none}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder .folderLabel{box-shadow:0 1px #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList ul li.bookmarkFolder ul{width:90%!important;margin-left:10%!important}body.smartphone #bookmarksBox .bookmarkList ul li.bookmarkFolder.othersBookmarks ul{width:100%;margin-left:0%!important}body.smartphone #bookmarksBox{margin-bottom:5px!important}body.smartphone #bookmarksBox #bookmarksTypeBar{height:auto}body.smartphone #bookmarksBox .addForm,body.smartphone #bookmarksBox .addForm *{padding:0;height:35px!important}body.smartphone #bookmarksBox .addForm a{line-height:37px}body.smartphone #bookmarksBox .addForm input{text-indent:10px}body.smartphone #bookmarksBox #bookmarksTypeBar h5,body.smartphone #bookmarksBox .bookmarkList .addForm a{box-shadow:-1px 0 #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder ul{min-height:37px;display:none!important}#updatestatus .bkmrksStar{float:left;background:#262c32;margin:-25px 0 0 -5px;padding:0 3px 1px 4px}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor span,body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span,body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span,body.smartphone #bookmarksBox .bookmarkList .triangle{width:0;height:0}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor span{float:left;border-color:#0000 #0000 #0000 #fff;margin:7px 3px 0 13px;border-width:5px 0 5px 7px!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel .bookmarksAnchor span{border-width:7px 5px 0!important;border-color:#fff #0000 #0000!important;margin:9px 1px 0 12px!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span,body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span{border-color:#0000 #20a8b1 #0000 #0000;margin:-20px 0 0 100%;display:none;position:relative;top:21px;left:-10px;border-width:0 12px 10px 0!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span{border-width:0 10px 9px 0!important;border-color:#0000 #069 #0000 #0000!important;top:18px!important;left:0!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel>span,body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel>span>span{display:block!important}#bkmrksAutoDrawer,#bkmrksAutoDrawer p,#bkmrksAutoDrawer a{margin:0;padding:0;display:block}#bkmrksAutoDrawer .bookmarkFolder{border:1px solid #20a8b1;margin-bottom:4px}#bkmrksAutoDrawer .folderLabel{color:#fff;background:#069;padding:4px 0}#bkmrksAutoDrawer .bookmarkFolder div{background:#0000004d;border-top:1px solid #20a8b1;padding:6px 0}#bkmrksAutoDrawer .bookmarkFolder#idOthers .folderLabel{display:none}#bkmrksAutoDrawer .bookmarkFolder#idOthers div{border-top:none;display:block}#bkmrksAutoDrawer a{text-indent:10px;padding:2px 0}#bkmrksAutoDrawer .longdistance{color:#fc0;border-bottom:1px dashed;font-weight:700}#bkmrksAutoDrawer .bookmarkFolder div{display:none}#bkmrksAutoDrawer a.bkmrk.selected{color:#03dc03}body.smartphone #bookmarksBox a.bookmarksMoveIn{display:none}body.smartphone #bookmarksBox .bookmarkList ul li ul li.bkmrk a.bookmarksMoveIn{text-align:center;color:#fff;background:0 0;width:10%;box-shadow:inset 0 1px #20a8b1,inset -1px 0 #20a8b1!important}body.smartphone #bookmarksBox.moveMode a.bookmarksMoveIn{display:block!important}#bookmarksBox.moveMode ul .bookmarksLink,#bookmarksBox.moveMode ul .othersBookmarks .bookmarksLink{width:90%!important}.bookmarksDialog h3{text-transform:capitalize;margin-top:10px}.bookmarksDialog .bookmarkFolder{color:#fff;cursor:pointer;background:#069;border:1px solid #20a8b1;margin-bottom:4px;padding:4px 10px}.bookmarksDialog .bookmarkFolder:hover{text-decoration:underline}body.smartphone #bookmarksBox #topBar .btn{color:#fff;width:100%;padding-top:17px;font-size:13px;font-weight:400;text-indent:0!important;height:45px!important}body.smartphone #bookmarksBox .btn{background:#222;width:50%!important}body.smartphone #bookmarksBox .btn#bookmarksMove{background:#b42e2e}').appendTo('head');
+#bookmarksBox :not(iitc-icon){text-indent:0;box-sizing:border-box;width:auto;height:auto;margin:0;padding:0;font-family:Verdana,Geneva,sans-serif;font-size:13px;line-height:20px;text-decoration:none;display:block}#bookmarksBox{z-index:4001;width:231px;height:auto;display:block;top:100px;left:100px;overflow:hidden;position:absolute!important}#bookmarksBox .addForm,#bookmarksBox #bookmarksTypeBar,#bookmarksBox h5{color:#fff;height:28px;font-size:14px;overflow:hidden}#bookmarksBox #topBar{height:15px!important}#bookmarksBox #topBar *{float:left!important;height:14px!important}#bookmarksBox .handle{text-align:center;color:#fff;cursor:move;width:80%;line-height:6px}#bookmarksBox #topBar .btn{cursor:pointer;color:#20a8b1;text-align:center;width:10%;font-size:18px;font-weight:700;line-height:13px;display:block}#bookmarksBox #topBar #bookmarksDel{text-indent:-999px;background:#b42e2e;overflow:hidden}#bookmarksBox #topBar #bookmarksMin:hover{color:#ffce00}#bookmarksBox #bookmarksTypeBar{clear:both}#bookmarksBox h5{text-align:center;color:#788;width:50%;padding:4px 0 23px;height:93px!important}#bookmarksBox h5.current{cursor:default;background:0;color:#fff!important}#bookmarksBox h5:hover{color:#ffce00;background:0 0}#bookmarksBox #topBar,#bookmarksBox .addForm,#bookmarksBox #bookmarksTypeBar,#bookmarksBox .bookmarkList li.bookmarksEmpty,#bookmarksBox .bookmarkList li.bkmrk a,#bookmarksBox .bookmarkList li.bkmrk:hover{background-color:#08304ed9}#bookmarksBox h5,#bookmarksBox .bookmarkList li.bkmrk:hover .bookmarksLink,#bookmarksBox .addForm *{background:#0000004d}#bookmarksBox .addForm *{float:left;display:block;height:28px!important}#bookmarksBox .addForm a{cursor:pointer;color:#20a8b1;text-align:center;width:35%;padding:4px 0 23px;font-size:12px;line-height:20px}#bookmarksBox .addForm a:hover{color:#000;background:#ffce00;text-decoration:none}#bookmarksBox .addForm input{color:#ffce00;height:28px;padding:0 8px 1px;font-size:12px;line-height:12px;font-size:11px!important}#bookmarksBox #bkmrk_portals .addForm input{width:65%}#bookmarksBox #bkmrk_maps .addForm input{width:42%}#bookmarksBox #bkmrk_maps .addForm a{width:29%}#bookmarksBox .addForm input:hover,#bookmarksBox .addForm input:focus{background:#0009;outline:0}#bookmarksBox .bookmarkList>ul{clear:both;color:#fff;max-height:580px;list-style-type:none;overflow:hidden auto}#bookmarksBox .sortable-placeholder{background:#08304e8c;box-shadow:inset 1px 0 #20a8b1}#bookmarksBox .sortable-placeholder>*{visibility:hidden}#bookmarksBox .sortable-drag{border-top-width:1px}#bookmarksBox .bookmarkList{display:none}#bookmarksBox .bookmarkList.current{display:block}#bookmarksBox h5,#bookmarksBox .addForm *,#bookmarksBox ul li.bkmrk,#bookmarksBox ul li.bkmrk a{height:22px}#bookmarksBox h5,#bookmarksBox ul li.bkmrk a{cursor:pointer;float:left;overflow:hidden}#bookmarksBox ul .bookmarksEmpty{text-indent:27px;color:#eee}#bookmarksBox ul .bookmarksRemoveFrom{text-align:center;color:#fff;width:10%}#bookmarksBox .bookmarksRemoveFrom iitc-icon{line-height:18px}#bookmarksBox ul .bookmarksLink{color:#ffce00;width:90%;padding:0 10px 0 8px}#bookmarksBox ul .bookmarksLink.selected{color:#03fe03}#bookmarksBox ul .othersBookmarks .bookmarksLink{width:90%}#bookmarksBox ul .bookmarksLink:hover{color:#03fe03}#bookmarksBox ul .bookmarksRemoveFrom:hover{color:#fff;background:#e22!important}#bookmarksBox,#bookmarksBox *{border:0 solid #20a8b1}#bookmarksBox #topBar,#bookmarksBox ul .bookmarkFolder{border-top-width:1px}#bookmarksBox #topBar,#bookmarksBox #bookmarksTypeBar,#bookmarksBox .addForm,#bookmarksBox ul .bookmarkFolder .folderLabel,#bookmarksBox ul li.bkmrk a{border-bottom-width:1px}#bookmarksBox ul .bookmarkFolder{border-left-width:1px;border-right-width:1px}#bookmarksBox #topBar *,#bookmarksBox #bookmarksTypeBar *,#bookmarksBox .addForm *,#bookmarksBox ul li.bkmrk{border-left-width:1px}#bookmarksBox #topBar,#bookmarksBox #bookmarksTypeBar,#bookmarksBox .addForm,#bookmarksBox ul .bookmarksRemoveFrom{border-right-width:1px}#bookmarksBox ul .bookmarkFolder.othersBookmarks li.bkmrk,#bookmarksBox ul .bookmarkFolder .folderLabel .bookmarksRemoveFrom{border-left-width:0}.portal-list-bookmark iitc-icon{cursor:pointer;margin:-4px -3px -2px;font-size:19px}.bkmrksStar iitc-icon{float:left;min-width:var(--icon-target-size,24px);min-height:var(--icon-target-size,24px);justify-content:center;align-items:center;margin:0 0 0 2px;display:inline-flex}.bkmrksStar iitc-icon,.bkmrksStar.favorite:focus iitc-icon{color:var(--color-none)}.bkmrksStar:focus iitc-icon,.bkmrksStar.favorite iitc-icon,.portal-list-bookmark.favorite iitc-icon{color:var(--color-primary)}body.icons-unavailable .bkmrksStar iitc-icon:before,body.icons-unavailable .portal-list-bookmark iitc-icon:before{content:"☆"}body.icons-unavailable .bkmrksStar.favorite iitc-icon:before,body.icons-unavailable .portal-list-bookmark.favorite iitc-icon:before{content:"★"}#bookmarksBox .bookmarkList .bookmarkFolder{background:#083a4eb3;height:auto;margin-top:-1px;overflow:hidden}#bookmarksBox .bookmarkList ul li.sortable-placeholder{background:#083a4ee6;box-shadow:inset -1px 0 #20a8b1,inset 1px 0 #20a8b1,0 -1px #20a8b1}#bookmarksBox .bookmarkList .bkmrk.sortable-drag{border-right-width:1px;border-left-width:1px!important}#bookmarksBox .bookmarkList ul li ul li.sortable-placeholder{height:23px;box-shadow:inset 0 -1px #20a8b1,inset 1px 0 #20a8b1}#bookmarksBox .bookmarkList ul li.bookmarkFolder.sortable-drag,#bookmarksBox .bookmarkList ul li.othersBookmarks ul li.sortable-placeholder{box-shadow:inset 0 -1px #20a8b1}#bookmarksBox #topBar #bookmarksDel,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel:hover .bookmarksRemoveFrom,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel:hover .bookmarksAnchor{border-bottom-width:1px}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor span,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span,#bookmarksBox .bookmarkList .triangle{width:0;height:0}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel{cursor:pointer;text-indent:0;background:#069;height:25px;overflow:visible}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>*{float:left;height:25px}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor{color:#fff;width:90%;line-height:25px}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor span{float:left;border-width:5px 0 5px 7px;border-color:#0000 #0000 #0000 #fff;margin:7px 7px 0 6px}#bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel .bookmarksAnchor span{border-width:7px 5px 0;border-color:#fff #0000 #0000;margin:9px 5px 0}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span,#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span{border-width:0 12px 10px 0;border-color:#0000 #20a8b1 #0000 #0000;margin:-20px 0 0;display:none;position:relative;top:21px;left:219px}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span{border-width:0 10px 9px 0;border-color:#0000 #069 #0000 #0000;top:18px;left:0}#bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel>span,#bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel>span>span{display:none}#bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel:hover>span>span{border-color:#0000 #036 #0000 #0000}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel:hover .bookmarksAnchor{background:#036}#bookmarksBox .bookmarkList .bookmarkFolder ul{margin-left:10%;display:none}#bookmarksBox .bookmarkList .bookmarkFolder.open ul{min-height:22px;display:block}#bookmarksBox .bookmarkFolder.othersBookmarks ul{margin-left:0}#bookmarksBox .bookmarksRemoveFrom{display:none!important}#bookmarksBox.deleteMode .bookmarksRemoveFrom{display:block!important}#bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor,#bookmarksBox ul .bookmarksLink,#bookmarksBox ul .othersBookmarks .bookmarksLink{width:100%!important}#bookmarksBox.deleteMode .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor,#bookmarksBox.deleteMode ul .bookmarksLink,#bookmarksBox.deleteMode ul .othersBookmarks .bookmarksLink{width:90%!important}body.smartphone #bookmarksBox{width:100%;height:auto!important;position:static!important}body.smartphone #bookmarksBox .bookmarkList ul,body.smartphone #bookmarksBox .bookmarkList ul li,body.smartphone #bookmarksBox .bookmarkList.current,body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder.open ul{width:100%!important;display:block!important}body.smartphone #bookmarksBox *{box-shadow:none!important;border-width:0!important}body.smartphone #bookmarksBox #topBar #bookmarksMin,body.smartphone #bookmarksBox #topBar .handle{display:none}body.smartphone #bookmarksBox #bookmarksTypeBar h5{cursor:pointer;text-align:center;float:left;width:50%;padding:7px 0;height:auto!important}body.smartphone #bookmarksBox #bookmarksTypeBar h5.current{cursor:default;color:#fff}body.smartphone #bookmarksBox #bookmarksTypeBar,body.smartphone #bookmarksBox .bookmarkList .addForm{border-bottom:1px solid #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList ul li ul li.bkmrk,body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder .folderLabel{clear:both;height:36px!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder .folderLabel a,body.smartphone #bookmarksBox .bookmarkList ul li ul li.bkmrk a{background:0 0;height:auto;padding:7px 0;box-shadow:inset 0 1px #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder a.bookmarksRemoveFrom,body.smartphone #bookmarksBox .bookmarkList li.bkmrk a.bookmarksRemoveFrom{width:10%;background:0 0!important;box-shadow:inset 0 1px #20a8b1,inset -1px 0 #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder a.bookmarksAnchor,body.smartphone #bookmarksBox .bookmarkList li.bkmrk a.bookmarksLink{text-indent:10px;height:36px;line-height:24px;overflow:hidden}body.smartphone #bookmarksBox .bookmarkList>ul{border-bottom:1px solid #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder.othersBookmarks ul{border-top:5px solid #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder,body.smartphone #bookmarksBox .bookmarkList li.bkmrk{box-shadow:inset 0 1px #20a8b1,1px 0 #20a8b1,-1px 1px #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList>ul{max-height:none}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder .folderLabel{box-shadow:0 1px #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList ul li.bookmarkFolder ul{width:90%!important;margin-left:10%!important}body.smartphone #bookmarksBox .bookmarkList ul li.bookmarkFolder.othersBookmarks ul{width:100%;margin-left:0%!important}body.smartphone #bookmarksBox{margin-bottom:5px!important}body.smartphone #bookmarksBox #bookmarksTypeBar{height:auto}body.smartphone #bookmarksBox .addForm,body.smartphone #bookmarksBox .addForm *{padding:0;height:35px!important}body.smartphone #bookmarksBox .addForm a{line-height:37px}body.smartphone #bookmarksBox .addForm input{text-indent:10px}body.smartphone #bookmarksBox #bookmarksTypeBar h5,body.smartphone #bookmarksBox .bookmarkList .addForm a{box-shadow:-1px 0 #20a8b1!important}body.smartphone #bookmarksBox .bookmarkList li.bookmarkFolder ul{min-height:37px;display:none!important}#updatestatus .bkmrksStar{float:left;background:#262c32;margin:-25px 0 0 -5px;padding:0 3px 1px 4px}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor span,body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span,body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span,body.smartphone #bookmarksBox .bookmarkList .triangle{width:0;height:0}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel .bookmarksAnchor span{float:left;border-color:#0000 #0000 #0000 #fff;margin:7px 3px 0 13px;border-width:5px 0 5px 7px!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel .bookmarksAnchor span{border-width:7px 5px 0!important;border-color:#fff #0000 #0000!important;margin:9px 1px 0 12px!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span,body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span{border-color:#0000 #20a8b1 #0000 #0000;margin:-20px 0 0 100%;display:none;position:relative;top:21px;left:-10px;border-width:0 12px 10px 0!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder .folderLabel>span>span{border-width:0 10px 9px 0!important;border-color:#0000 #069 #0000 #0000!important;top:18px!important;left:0!important}body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel>span,body.smartphone #bookmarksBox .bookmarkList .bookmarkFolder.open .folderLabel>span>span{display:block!important}#bkmrksAutoDrawer,#bkmrksAutoDrawer p,#bkmrksAutoDrawer a{margin:0;padding:0;display:block}#bkmrksAutoDrawer .bookmarkFolder{border:1px solid #20a8b1;margin-bottom:4px}#bkmrksAutoDrawer .folderLabel{color:#fff;background:#069;padding:4px 0}#bkmrksAutoDrawer .bookmarkFolder div{background:#0000004d;border-top:1px solid #20a8b1;padding:6px 0}#bkmrksAutoDrawer .bookmarkFolder#idOthers .folderLabel{display:none}#bkmrksAutoDrawer .bookmarkFolder#idOthers div{border-top:none;display:block}#bkmrksAutoDrawer a{text-indent:10px;padding:2px 0}#bkmrksAutoDrawer .longdistance{color:#fc0;border-bottom:1px dashed;font-weight:700}#bkmrksAutoDrawer .bookmarkFolder div{display:none}#bkmrksAutoDrawer a.bkmrk.selected{color:#03dc03}body.smartphone #bookmarksBox a.bookmarksMoveIn{display:none}body.smartphone #bookmarksBox .bookmarkList ul li ul li.bkmrk a.bookmarksMoveIn{text-align:center;color:#fff;background:0 0;width:10%;box-shadow:inset 0 1px #20a8b1,inset -1px 0 #20a8b1!important}body.smartphone #bookmarksBox.moveMode a.bookmarksMoveIn{display:block!important}#bookmarksBox.moveMode ul .bookmarksLink,#bookmarksBox.moveMode ul .othersBookmarks .bookmarksLink{width:90%!important}.bookmarksDialog h3{text-transform:capitalize;margin-top:10px}.bookmarksDialog .bookmarkFolder{color:#fff;cursor:pointer;background:#069;border:1px solid #20a8b1;margin-bottom:4px;padding:4px 10px}.bookmarksDialog .bookmarkFolder:hover{text-decoration:underline}body.smartphone #bookmarksBox #topBar .btn{color:#fff;width:100%;padding-top:17px;font-size:13px;font-weight:400;text-indent:0!important;height:45px!important}body.smartphone #bookmarksBox .btn{background:#222;width:50%!important}body.smartphone #bookmarksBox .btn#bookmarksMove{background:#b42e2e}').appendTo('head');
 };
 
 setup.info = plugin_info; //add the script info data to the function as a property

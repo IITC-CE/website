@@ -2,7 +2,7 @@
 // @author         jonatkins
 // @name           IITC plugin: Missions
 // @category       Info
-// @version        0.4.0.20261225.094048
+// @version        0.4.0.20261226.120601
 // @description    View missions. Marking progress on waypoints/missions basis. Showing mission paths on the map.
 // @id             missions
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-25-094048';
+plugin_info.dateTimeVersion = '2026-12-26-120601';
 plugin_info.pluginId = 'missions';
 //END PLUGIN AUTHORS NOTE
 
@@ -227,7 +227,7 @@ window.plugin.missions = {
         'click',
         function () {
           me.zoomToMission(mission);
-          window.show('map');
+          IITC.panes.show('map');
         },
         false
       );
@@ -261,7 +261,7 @@ window.plugin.missions = {
       tabs.tabs('refresh');
       tabs.tabs('option', 'active', -1);
       if (IITC.utils.isSmartphone()) {
-        window.show('plugin-missions');
+        IITC.panes.show('plugin-missions');
       }
     } else {
       window
@@ -750,7 +750,7 @@ window.plugin.missions = {
         'click',
         function (ev) {
           if (IITC.utils.isSmartphone()) {
-            window.show('map');
+            IITC.panes.show('map');
           }
           IITC.portal.selectByLatLng(lat, lng);
           ev.preventDefault();
@@ -762,7 +762,7 @@ window.plugin.missions = {
         'dblclick',
         function (ev) {
           if (IITC.utils.isSmartphone()) {
-            window.show('map');
+            IITC.panes.show('map');
           }
           IITC.portal.zoomToAndShow(waypoint.portal.guid, [lat, lng]);
           ev.preventDefault();
@@ -1161,14 +1161,6 @@ window.plugin.missions = {
     }
   },
 
-  onPaneChanged: function (pane) {
-    if (pane === 'plugin-missions') {
-      document.body.appendChild(this.mobilePane);
-    } else if (this.mobilePane.parentNode) {
-      this.mobilePane.parentNode.removeChild(this.mobilePane);
-    }
-  },
-
   onMoveEnd: function () {
     // When autorefresh is enabled (currently always)
     // and not showing mission list of one portal
@@ -1270,16 +1262,6 @@ window.plugin.missions = {
     this.loadData();
 
     $('<style>').prop('type', 'text/css').html('\
-.plugin-mission-pane {\
-	background: transparent;\
-	border: 0 none !important;\
-	height: 100% !important;\
-	width: 100% !important;\
-	left: 0 !important;\
-	top: 0 !important;\
-	position: absolute;\
-	overflow: auto;\
-}\
 .plugin-mission-pane > button {\
 	padding: 0.3em 2em;\
 }\
@@ -1489,8 +1471,12 @@ window.plugin.missions = {
         onEnd: () => $(this.tabs).tabs('refresh'),
       });
 
-      window.app.addPane('plugin-missions', 'Missions', 'route');
-      IITC.hooks.on('paneChanged', this.onPaneChanged.bind(this));
+      IITC.panes.add({
+        id: 'plugin-missions',
+        label: 'Missions',
+        icon: 'route',
+        render: () => this.mobilePane,
+      });
     }
 
     // window.addPortalHighlighter('Mission start point', this.highlight.bind(this));

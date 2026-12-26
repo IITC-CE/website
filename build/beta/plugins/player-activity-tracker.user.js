@@ -2,7 +2,7 @@
 // @author         breunigs
 // @name           IITC plugin: Player activity tracker
 // @category       Layer
-// @version        0.14.2.20261225.094048
+// @version        0.14.2.20261226.120601
 // @description    Draw trails for the path a user took onto the map based on status messages in COMMs. Keeps three hours of data by default. Does not request chat data on its own, even if that would be useful.
 // @id             player-activity-tracker
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-25-094048';
+plugin_info.dateTimeVersion = '2026-12-26-120601';
 plugin_info.pluginId = 'player-activity-tracker';
 //END PLUGIN AUTHORS NOTE
 
@@ -862,7 +862,7 @@ window.plugin.playerTracker.centerMapOnUser = function (nick) {
   var last = data.events[data.events.length - 1];
   var position = window.plugin.playerTracker.getLatLngFromEvent(last);
 
-  if (IITC.utils.isSmartphone()) window.show('map');
+  if (IITC.utils.isSmartphone()) IITC.panes.show('map');
   window.map.setView(position, window.map.getZoom());
 
   if (data.marker) {
@@ -881,7 +881,7 @@ window.plugin.playerTracker.onNicknameClicked = function (info) {
 window.plugin.playerTracker.onSearchResultSelected = function (result, event) {
   event.stopPropagation(); // prevent chat from handling the click
 
-  if (IITC.utils.isSmartphone()) window.show('map');
+  if (IITC.utils.isSmartphone()) IITC.panes.show('map');
 
   // if the user moved since the search was started, check if we have a new set of data
   if (false === window.plugin.playerTracker.centerMapOnUser(result.nickname)) window.map.setView(result.position);

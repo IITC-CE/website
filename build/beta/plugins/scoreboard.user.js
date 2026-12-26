@@ -1,7 +1,7 @@
 // ==UserScript==
 // @author         Costaspap
 // @name           IITC plugin: Localized scoreboard
-// @version        0.4.2.20261225.094048
+// @version        0.4.2.20261226.120601
 // @category       Info
 // @description    Display a scoreboard about all visible portals with statistics about both teams,like average portal level,link & field counts etc.
 // @id             scoreboard
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-25-094048';
+plugin_info.dateTimeVersion = '2026-12-26-120601';
 plugin_info.pluginId = 'scoreboard';
 //END PLUGIN AUTHORS NOTE
 
@@ -158,7 +158,7 @@ function makeTable(portals, linksCount, fieldsCount) {
   return html;
 }
 
-function displayScoreboard() {
+function createScoreboard() {
   function toArr(entities) {
     return Object.keys(entities).map(function (guid) {
       return entities[guid];
@@ -179,29 +179,26 @@ function displayScoreboard() {
     html += '<p class="disclaimer"><b>Zoom in for a more accurate scoreboard!</b></p>';
   }
 
-  html = '<div id="scoreboard">' + html + '</div>';
-  if (window.useAppPanes()) {
-    $(html).addClass('mobile').appendTo(document.body);
-  } else {
-    window.dialog({
-      html: html,
-      width: 'auto',
-      dialogClass: 'ui-dialog-scoreboard',
-      title: 'Scoreboard',
-      id: 'Scoreboard',
-    });
-  }
+  return $('<div id="scoreboard">').append(html);
+}
+
+function displayScoreboard() {
+  window.dialog({
+    html: createScoreboard(),
+    width: 'auto',
+    dialogClass: 'ui-dialog-scoreboard',
+    title: 'Scoreboard',
+    id: 'Scoreboard',
+  });
 }
 
 function setup() {
   if (window.useAppPanes()) {
-    window.app.addPane('plugin-Scoreboard', 'Scoreboard', 'scoreboard');
-    IITC.hooks.on('paneChanged', function (pane) {
-      if (pane === 'plugin-Scoreboard') {
-        displayScoreboard();
-      } else {
-        $('#scoreboard').remove();
-      }
+    IITC.panes.add({
+      id: 'plugin-Scoreboard',
+      label: 'Scoreboard',
+      icon: 'scoreboard',
+      render: createScoreboard,
     });
   } else {
     IITC.toolbox.addButton({
@@ -221,7 +218,6 @@ function setup() {
     #scoreboard col.res { background-color: #005684; }\
     #scoreboard col.mac { background-color: #7f3333; }\
     #scoreboard .disclaimer { margin-top: 10px; color: yellow; }\
-    #scoreboard.mobile { position: absolute; top: 0; width: 100%; }\
     '
     )
     .appendTo('head');

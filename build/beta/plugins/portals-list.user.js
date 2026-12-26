@@ -2,7 +2,7 @@
 // @author         teo96
 // @name           IITC plugin: Portals list
 // @category       Info
-// @version        0.4.6.20261225.094048
+// @version        0.4.6.20261226.120601
 // @description    Display a sortable list of all visible portals with full details about the team, resonators, links, etc.
 // @id             portals-list
 // @namespace      https://github.com/IITC-CE/ingress-intel-total-conversion
@@ -21,7 +21,7 @@ if(typeof window.plugin !== 'function') window.plugin = function() {};
 //PLUGIN AUTHORS: writing a plugin outside of the IITC build environment? if so, delete these lines!!
 //(leaving them in place might break the 'About IITC' page or break update checks)
 plugin_info.buildName = 'beta';
-plugin_info.dateTimeVersion = '2026-12-25-094048';
+plugin_info.dateTimeVersion = '2026-12-26-120601';
 plugin_info.pluginId = 'portals-list';
 //END PLUGIN AUTHORS NOTE
 
@@ -282,7 +282,7 @@ window.plugin.portalslist.getPortals = function () {
   return retval;
 };
 
-window.plugin.portalslist.displayPL = function () {
+window.plugin.portalslist.createContent = function () {
   var list;
   // plugins (e.g. bookmarks) can insert fields before the standard ones - so we need to search for the 'level' column
   window.plugin.portalslist.sortBy = window.plugin.portalslist.fields
@@ -305,17 +305,17 @@ window.plugin.portalslist.displayPL = function () {
     list = $('<table class="noPortals"><tr><td>Nothing to show!</td></tr></table>');
   }
 
-  if (window.useAppPanes()) {
-    $('<div id="portalslist" class="mobile">').append(list).appendTo(document.body);
-  } else {
-    window.dialog({
-      html: $('<div id="portalslist">').append(list),
-      dialogClass: 'ui-dialog-portalslist',
-      title: 'Portal list: ' + window.plugin.portalslist.listPortals.length + ' ' + (window.plugin.portalslist.listPortals.length === 1 ? 'portal' : 'portals'),
-      id: 'portal-list',
-      width: 700,
-    });
-  }
+  return $('<div id="portalslist">').append(list);
+};
+
+window.plugin.portalslist.displayPL = function () {
+  window.dialog({
+    html: window.plugin.portalslist.createContent(),
+    dialogClass: 'ui-dialog-portalslist',
+    title: 'Portal list: ' + window.plugin.portalslist.listPortals.length + ' ' + (window.plugin.portalslist.listPortals.length === 1 ? 'portal' : 'portals'),
+    id: 'portal-list',
+    width: 700,
+  });
 };
 
 window.plugin.portalslist.portalTable = function (sortBy, sortOrder, filter, reversed) {
@@ -502,11 +502,6 @@ window.plugin.portalslist.getPortalLink = function (portal) {
   return link;
 };
 
-window.plugin.portalslist.onPaneChanged = function (pane) {
-  if (pane === 'plugin-portalslist') window.plugin.portalslist.displayPL();
-  else $('#portalslist').remove();
-};
-
 var setup = function () {
   window.plugin.portalslist.FACTION_FILTERS = window.TEAM_NAMES;
   window.plugin.portalslist.FACTION_ABBREVS = window.plugin.portalslist.FACTION_FILTERS.map(abbreviate);
@@ -521,8 +516,12 @@ var setup = function () {
   window.plugin.portalslist.filter = 0;
 
   if (window.useAppPanes()) {
-    window.app.addPane('plugin-portalslist', 'Portals list', 'list');
-    IITC.hooks.on('paneChanged', window.plugin.portalslist.onPaneChanged);
+    IITC.panes.add({
+      id: 'plugin-portalslist',
+      label: 'Portals list',
+      icon: 'list',
+      render: () => window.plugin.portalslist.createContent().addClass('mobile'),
+    });
   } else {
     IITC.toolbox.addButton({
       label: 'Portals list',
@@ -533,17 +532,6 @@ var setup = function () {
   }
 
   $('<style>').prop('type', 'text/css').html('\
-#portalslist.mobile {\
-  background: transparent;\
-  border: 0 none;\
-  height: 100%;\
-  width: 100%;\
-  left: 0;\
-  top: 0;\
-  position: absolute;\
-  overflow: auto;\
-}\
-\
 #portalslist table {\
   margin-top: 5px;\
   border-collapse: collapse;\
